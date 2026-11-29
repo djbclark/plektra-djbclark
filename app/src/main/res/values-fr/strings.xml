@@ -208,6 +208,7 @@
     <string name="nav_mode_keycode">Keycode</string>
     <string name="nav_mode_action">Action</string>
     <string name="nav_mode_none">Aucun</string>
+    <string name="nav_mode_command">Commande</string>
     <string name="nav_mode_use_default">Utiliser par Défaut : %1$s</string>
     <string name="nav_mode_save">Enregistrer</string>
     <string name="nav_mode_cancel">Annuler</string>
@@ -712,7 +713,6 @@
     <string name="quick_launcher_no_results">Aucun résultat pour \"%1$s\"</string>
     <string name="quick_launcher_enter_hint">Entrée</string>
     <string name="nav_mode_guide_title">Guide Nav Mode</string>
-    <string name="nav_mode_guide_description">Comment Ctrl, les affectations, les raccourcis d’apps et les indices de disposition fonctionnent ensemble.</string>
     <string name="nav_mode_guide_text">Nav Mode transforme les touches de lettres en touches de navigation et de raccourci. Le résultat peut varier selon l’app, car certaines apps comprennent les actions d’éditeur Android, tandis que d’autres ne réagissent qu’aux vrais raccourcis Ctrl.
 
 Navigation avec Ctrl maintenu
@@ -810,7 +810,7 @@ Chaque touche peut être configurée comme Keycode, Action, Native Ctrl ou Aucun
     <string name="debug_recorder_share">Partager</string>
     <string name="debug_recorder_share_chooser">Partager le rapport de debug</string>
     <string name="debug_recorder_copied">Rapport de debug copié (%1$d événements)</string>
-    <string name="debug_recorder_status">Enregistreur : %1$s · Événements : %2$d</string>
+    <string name="debug_recorder_status">Enregistreur : %1$s, Événements : %2$d</string>
     <string name="debug_recorder_status_recording">enregistrement</string>
     <string name="debug_recorder_status_stopped">arrêté</string>
     <string name="debug_recorder_started_at">Démarré à : </string>
@@ -879,6 +879,8 @@ Chaque touche peut être configurée comme Keycode, Action, Native Ctrl ou Aucun
     <string name="dynamic_variation_slot_count_description">Essayer d’afficher %1$d entrées dynamiques entre les boutons de la barre d’état.</string>
     <string name="dynamic_variation_resize_to_content_title">Redimensionner les variations dynamiques</string>
     <string name="dynamic_variation_resize_to_content_description">Si activé, les entrées dynamiques remplissent la ligne disponible selon leur nombre. Si désactivé, elles conservent la taille d’emplacement du curseur et restent alignées à gauche.</string>
+    <string name="shared_row_variations_first_title">Variations avant les suggestions</string>
+    <string name="shared_row_variations_first_description">Affiche les variations de la dernière lettre à la place des suggestions de mots tant qu\'il y en a. Désactivé : elles n\'apparaissent qu\'en l\'absence de suggestions.</string>
     <string name="keyboard_theme_tab_colors">Couleurs</string>
     <string name="keyboard_theme_tab_keys">Touches</string>
 
@@ -1163,4 +1165,44 @@ Chaque touche peut être configurée comme Keycode, Action, Native Ctrl ou Aucun
     <string name="software_keyboard_key_hints_title">Afficher les libellés secondaires</string>
     <string name="software_keyboard_key_hints_description">Affiche en haut à droite l\'alternative d\'appui long et en bas à gauche le caractère Alt ou SYM des touches.</string>
     <string name="kw_on_screen_key_hints">indications des touches, libellés d\'angle, appui long, Alt, SYM, caractères secondaires</string>
+    <string name="auto_space_after_suggestion_title">Espace après les suggestions</string>
+    <string name="auto_space_after_suggestion_description">Ajouter automatiquement une espace après avoir accepté un mot suggéré.</string>
+    <string name="kw_text_input_auto_space_after_suggestion">suggestion, suggestions, espace, espacement, mot, virgule, ponctuation</string>
+    <string name="auto_correct_section_suggestions">Suggestions</string>
+    <string name="auto_correct_starter_words_title">Mots de départ</string>
+    <string name="auto_correct_starter_words_description">Propose des mots courants dans un champ vide et après une phrase. Sans personnalisation, ils proviennent uniquement du dictionnaire.</string>
+    <string name="auto_correct_keyboard_bar_link_description">Choisissez où les suggestions apparaissent dans la barre du clavier.</string>
+    <string name="kw_auto_correction_starter_words">mots de départ, champ vide, nouvelle phrase, premier mot, mots courants, dictionnaire, suggestions</string>
+    <string name="clicks_button_binding_reading">Lecture de l’attribution actuelle depuis le clavier…</string>
+    <string name="clicks_button_binding_last_known">Dernière attribution connue ; le clavier n’est pas connecté.</string>
+    <string name="app_appearance_settings_fullscreen_title">Paramètres en plein écran</string>
+    <string name="app_appearance_settings_fullscreen_description">Masque la barre d’état dans les paramètres. Le titre de la page et les actions occupent la ligne du haut. Balayez vers le bas depuis le bord supérieur pour afficher brièvement la barre d’état.</string>
+    <string name="kw_app_appearance_settings_fullscreen">plein écran, barre d’état, masquer, immersif, en-tête, ligne du haut, encoche, découpe</string>
+    <string name="settings_search_close">Fermer la recherche</string>
+    <string name="keyboard_backlight_section_title">Rétroéclairage du clavier</string>
+    <string name="keyboard_backlight_follows_display_title">Le rétroéclairage suit l’écran</string>
+    <string name="keyboard_backlight_follows_display_description">Garde le clavier éclairé jusqu’à l’extinction de l’écran et le rallume avec l’écran. Utilise le réglage de l’appareil ; Plektra ne tourne pas en arrière-plan pour cela.</string>
+    <string name="keyboard_backlight_state_reading">Lecture du réglage de l’appareil…</string>
+    <string name="keyboard_backlight_state_unknown">État actuel inconnu</string>
+    <string name="keyboard_backlight_state_on">Activé : l’éclairage reste allumé jusqu’à l’extinction de l’écran</string>
+    <string name="keyboard_backlight_state_off_timeout">Désactivé : l’éclairage s’éteint après %1$s s</string>
+    <string name="keyboard_backlight_state_off_light_disabled">Désactivé : l’éclairage du clavier est éteint</string>
+    <string name="keyboard_backlight_read_at">%1$s (lu à %2$s)</string>
+    <string name="keyboard_backlight_last_read">%1$s (dernière lecture %2$s ; peut avoir changé depuis)</string>
+    <string name="keyboard_backlight_shizuku_not_running">Démarrez Shizuku pour lire et modifier ce réglage.</string>
+    <string name="keyboard_backlight_shizuku_not_authorized">Autorisez Plektra dans Shizuku pour lire et modifier ce réglage.</string>
+    <string name="keyboard_backlight_shizuku_allow">Autoriser dans Shizuku</string>
+    <string name="keyboard_backlight_check_again">Vérifier à nouveau</string>
+    <string name="keyboard_backlight_open_system_settings">Réglages système du rétroéclairage</string>
+    <string name="keyboard_backlight_system_settings_unavailable">Les réglages système du rétroéclairage ne sont pas disponibles.</string>
+    <string name="keyboard_backlight_firmware_changed">Le système a été mis à jour. Plektra ne modifie ce réglage que sur un firmware vérifié. Pour le désactiver, choisissez un délai dans les réglages système du rétroéclairage.</string>
+    <string name="keyboard_backlight_restore_timeout">La désactivation rétablit le délai précédent de %1$s s.</string>
+    <string name="keyboard_backlight_restore_light_off">La désactivation éteint à nouveau l’éclairage du clavier, comme avant.</string>
+    <string name="keyboard_backlight_outcome_no_original">Plektra n’a aucun délai antérieur à rétablir. Choisissez-en un dans les réglages système du rétroéclairage.</string>
+    <string name="keyboard_backlight_outcome_unrestorable">Le délai actuel ne pourrait pas être rétabli exactement plus tard ; rien n’a été modifié.</string>
+    <string name="keyboard_backlight_outcome_service_unverified">Le service de rétroéclairage du fabricant ne correspond pas à la version vérifiée ; rien n’a été modifié.</string>
+    <string name="keyboard_backlight_outcome_read_failed">Le réglage du rétroéclairage n’a pas pu être lu ; rien n’a été modifié.</string>
+    <string name="keyboard_backlight_outcome_record_failed">Le délai enregistré n’a pas pu être mis à jour.</string>
+    <string name="keyboard_backlight_outcome_write_failed">L’appareil n’a pas accepté la modification.</string>
+    <string name="keyboard_backlight_outcome_uncertain">La modification n’a pas pu être confirmée et peut encore prendre effet. Le délai précédent reste enregistré. Redémarrez le téléphone avant une autre modification.</string>
 </resources>

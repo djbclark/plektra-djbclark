@@ -1,7 +1,6 @@
 package rocks.pkb.plektra.core.suggestions
 
 import kotlin.math.min
-import java.text.Normalizer
 import java.util.Locale
 import android.util.Log
 
@@ -11,7 +10,11 @@ data class SuggestionResult(
     val score: Double,
     val source: SuggestionSource,
     val kind: SuggestionKind = SuggestionKind.CURRENT_WORD
-)
+) {
+    /** Shown without personalization: completions of the typed word, or start words from the bundled dictionary. */
+    val isNeutral: Boolean
+        get() = kind == SuggestionKind.CURRENT_WORD || (kind == SuggestionKind.STARTER_WORD && source == SuggestionSource.MAIN)
+}
 
 enum class SuggestionKind {
     CURRENT_WORD,
@@ -25,7 +28,6 @@ class SuggestionEngine(
     private val debugLogging: Boolean = false
 ) {
 
-    private val accentCache: MutableMap<String, String> = mutableMapOf()
     private val tag = "SuggestionEngine"
     private val wordNormalizeCache: MutableMap<String, String> = mutableMapOf()
     private val accentChars = setOf('à', 'è', 'é', 'ì', 'ò', 'ó', 'ù', 'À', 'È', 'É', 'Ì', 'Ò', 'Ó', 'Ù')
@@ -35,6 +37,25 @@ class SuggestionEngine(
 
     private fun isPreferredUserEntry(source: SuggestionSource): Boolean {
         return source == SuggestionSource.USER || source == SuggestionSource.DEFAULT_USER
+    }
+
+    private fun effectiveFrequencyFor(
+        entry: DictionaryEntry,
+        normalizedWord: String,
+        usePersonalization: Boolean
+    ): Int {
+        if (usePersonalization || entry.source != SuggestionSource.USER) {
+            return repository.effectiveFrequency(entry)
+        }
+        val mainEntry = repository.topByNormalized(normalizedWord, limit = 8, usePersonalization = false)
+            .firstOrNull {
+                it.source != SuggestionSource.USER && it.word.equals(entry.word, ignoreCase = true)
+            }
+        return if (mainEntry != null) {
+            repository.effectiveFrequency(mainEntry)
+        } else {
+            repository.effectiveFrequency(entry, usePersonalization = false)
+        }
     }
 
     /**
@@ -312,11 +333,15 @@ class SuggestionEngine(
         limit: Int = 3,
         includeAccentMatching: Boolean = true,
         useKeyboardProximity: Boolean = true,
-        useEditTypeRanking: Boolean = true
+        useEditTypeRanking: Boolean = true,
+        usePersonalization: Boolean = true,
+        allowAccentPromotion: Boolean = true
     ): List<SuggestionResult> {
         if (currentWord.isBlank() || currentWord.length > 48) return emptyList()
         if (!repository.isReady) return emptyList()
 
+        val promoteAccent = includeAccentMatching && allowAccentPromotion &&
+            repository.getExactWordFrequency(currentWord, usePersonalization) == 0
         // Apostrophe branch: split and suggest on the root to avoid over-corrections.
         val apostropheSplit = splitApostropheWord(currentWord)
         if (apostropheSplit != null) {
@@ -325,7 +350,9 @@ class SuggestionEngine(
                 limit = (limit * 2).coerceAtMost(12),
                 includeAccentMatching = includeAccentMatching,
                 useKeyboardProximity = useKeyboardProximity,
-                useEditTypeRanking = useEditTypeRanking
+                useEditTypeRanking = useEditTypeRanking,
+                usePersonalization = usePersonalization,
+                allowAccentPromotion = promoteAccent
             )
             val filtered = rootResults
                 .filter { it.distance <= 1 } // stay conservative on apostrophated forms
@@ -344,7 +371,9 @@ class SuggestionEngine(
             limit = limit,
             includeAccentMatching = includeAccentMatching,
             useKeyboardProximity = useKeyboardProximity,
-            useEditTypeRanking = useEditTypeRanking
+            useEditTypeRanking = useEditTypeRanking,
+            usePersonalization = usePersonalization,
+            allowAccentPromotion = promoteAccent
         )
     }
 
@@ -353,7 +382,9 @@ class SuggestionEngine(
         limit: Int,
         includeAccentMatching: Boolean,
         useKeyboardProximity: Boolean,
-        useEditTypeRanking: Boolean
+        useEditTypeRanking: Boolean,
+        usePersonalization: Boolean,
+        allowAccentPromotion: Boolean
     ): List<SuggestionResult> {
         val normalizedWord = normalize(currentWord)
         val normalizedWordBare = normalizedWord.replace("'", "")
@@ -372,10 +403,15 @@ class SuggestionEngine(
         } else {
             150 // Medium threshold for longer inputs
         }
-        val completions = repository.lookupByPrefixMerged(normalizedWord, maxSize = 200)
+        val completions = repository.lookupByPrefixMerged(
+            normalizedWord,
+            maxSize = 200,
+            usePersonalization = usePersonalization
+        )
             .filter {
                 val norm = normalizeCached(it.word)
-                val meetsFrequency = isPreferredUserEntry(it.source) || repository.effectiveFrequency(it) >= minFrequencyForPrefixSuggestion
+                val meetsFrequency = isPreferredUserEntry(it.source) ||
+                    effectiveFrequencyFor(it, norm, usePersonalization) >= minFrequencyForPrefixSuggestion
                 // Only show words that are longer (actual completions) and meet frequency threshold
                 // Exception: USER dictionary words are always included regardless of frequency
                 norm.startsWith(normalizedWord) && it.word.length > currentWord.length && meetsFrequency
@@ -387,20 +423,26 @@ class SuggestionEngine(
             emptyList()
         } else if (inputLen <= 3) {
             // For short inputs, heavily prioritize prefix matches over edit distance
-            repository.symSpellLookup(normalizedWord, maxSuggestions = limit * 2)
+            repository.symSpellLookup(
+                normalizedWord,
+                maxSuggestions = limit * 2,
+                usePersonalization = usePersonalization
+            )
         } else {
-            repository.symSpellLookup(normalizedWord, maxSuggestions = limit * 4)
+            repository.symSpellLookup(
+                normalizedWord,
+                maxSuggestions = limit * 4,
+                usePersonalization = usePersonalization
+            )
         }
-        val symResultsAccent = if (includeAccentMatching && inputLen > 1) {
-            val normalizedAccentless = stripAccents(normalizedWord)
-            if (normalizedAccentless != normalizedWord) {
-                repository.symSpellLookup(normalizedAccentless, maxSuggestions = limit * 2)
-            } else emptyList()
-        } else emptyList()
-
-        val allSymResults = (symResultsPrimary + symResultsAccent)
+        // The normalized input carries no accents, so this lookup already matches accented words.
+        val allSymResults = symResultsPrimary
         val elisionPrefixEntries = if (inputLen == 1) {
-            repository.lookupByPrefixMerged("${normalizedWord}'", maxSize = 80)
+            repository.lookupByPrefixMerged(
+                "${normalizedWord}'",
+                maxSize = 80,
+                usePersonalization = usePersonalization
+            )
         } else emptyList()
         val leadingChar = currentWord.firstOrNull()
         val shortElisionEntries = if (inputLen == 1 && leadingChar != null) {
@@ -414,12 +456,12 @@ class SuggestionEngine(
         val seen = HashSet<String>(limit * 3)
         val top = ArrayList<SuggestionResult>(limit)
 
-        // Comparator with three-tier priority: USER words > prefix completions > edit-distance
+        // Comparator with three-tier priority: USER words (when personalized) > prefix completions > edit-distance
         val comparator = Comparator<SuggestionResult> { a, b ->
-            val aIsUser = isPreferredUserEntry(a.source)
-            val bIsUser = isPreferredUserEntry(b.source)
+            val aIsUser = usePersonalization && isPreferredUserEntry(a.source)
+            val bIsUser = usePersonalization && isPreferredUserEntry(b.source)
 
-            // User dictionary words ALWAYS rank highest
+            // User dictionary words rank highest only when personalization is enabled
             if (aIsUser && !bIsUser) return@Comparator -1
             if (!aIsUser && bIsUser) return@Comparator 1
 
@@ -448,7 +490,14 @@ class SuggestionEngine(
             if (d != 0) return@Comparator d
             val scoreCmp = b.score.compareTo(a.score)
             if (scoreCmp != 0) return@Comparator scoreCmp
-            a.candidate.length.compareTo(b.candidate.length)
+            val lenCmp = a.candidate.length.compareTo(b.candidate.length)
+            if (lenCmp != 0) return@Comparator lenCmp
+            if (!usePersonalization) {
+                val lowerCmp = a.candidate.lowercase(locale).compareTo(b.candidate.lowercase(locale))
+                if (lowerCmp != 0) return@Comparator lowerCmp
+                return@Comparator a.candidate.compareTo(b.candidate)
+            }
+            0
         }
 
         fun consider(
@@ -489,9 +538,22 @@ class SuggestionEngine(
 
             val isSingleCharInput = inputLen == 1
             val candidateList: List<DictionaryEntry> = overrideCandidates ?: when {
-                isSingleCharInput -> repository.topByNormalized(term, limit = 5)
-                distance == 0 -> repository.topByNormalized(term, limit = 3)
-                else -> listOfNotNull(repository.bestEntryForNormalized(term))
+                isSingleCharInput -> repository.topByNormalized(
+                    term,
+                    limit = 5,
+                    usePersonalization = usePersonalization
+                )
+                distance == 0 -> repository.topByNormalized(
+                    term,
+                    limit = 3,
+                    usePersonalization = usePersonalization
+                )
+                else -> listOfNotNull(
+                    repository.bestEntryForNormalized(
+                        term,
+                        usePersonalization = usePersonalization
+                    )
+                )
             }
             if (candidateList.isEmpty()) return
 
@@ -506,7 +568,7 @@ class SuggestionEngine(
                     return@forEach
                 }
 
-                val effectiveFreq = repository.effectiveFrequency(entry)
+                val effectiveFreq = effectiveFrequencyFor(entry, normCandidate, usePersonalization)
 
                 // Filter prefix completions by their ACTUAL frequency, not SymSpell boosted frequency
                 // Exception: Never filter user dictionary words
@@ -561,7 +623,7 @@ class SuggestionEngine(
                     else -> 0.0
                 }
                 val frequencyScore = (effectiveFreq / 1_600.0)
-                val sourceBoost = if (isPreferredUserEntry(entry.source)) 5.0 else 1.0
+                val sourceBoost = if (usePersonalization && isPreferredUserEntry(entry.source)) 5.0 else 1.0
                 val accentBonus = if (isSingleCharInput && candidateLen == 1 && hasAccent) 0.8 else 0.0
                 val accentSameLengthBonus = if (!isSingleCharInput && candidateLen == currentWord.length && hasAccent) 0.4 else 0.0
                 val baseLetterMalus = if (isSingleCharInput && candidateLen == 1 && !hasAccent && isSameBaseLetter) -2.0 else 0.0
@@ -662,7 +724,7 @@ class SuggestionEngine(
             consider(
                 term = normalizedWord,
                 distance = 0,
-                frequency = repository.getExactWordFrequency(currentWord),
+                frequency = repository.getExactWordFrequency(currentWord, usePersonalization),
                 isForcedPrefix = false
             )
         }
@@ -676,10 +738,15 @@ class SuggestionEngine(
         // Ensure short elisions like "l'" are considered even if absent from the dictionary
         for (entry in shortElisionEntries) {
             val norm = normalizeCached(entry.word)
+            val entryFreq = if (usePersonalization || entry.source != SuggestionSource.USER) {
+                entry.frequency
+            } else {
+                1
+            }
             consider(
                 term = norm,
                 distance = 0,
-                frequency = entry.frequency,
+                frequency = entryFreq,
                 isForcedPrefix = true
             )
         }
@@ -688,7 +755,28 @@ class SuggestionEngine(
             consider(item.term, item.distance, item.frequency)
         }
 
-        return top
+        // Two letters at least, like auto-correction's orthographic fixes ("ja" -> "já").
+        val orthographic = if (allowAccentPromotion && currentWord.length >= 2 &&
+            repository.getExactWordFrequency(currentWord, usePersonalization) == 0) {
+            AutoReplaceController.orthographicVariant(repository, currentWord, usePersonalization)
+        } else null
+        return if (orthographic == null) top else withLeadingOrthographicVariant(top, orthographic, limit)
+    }
+
+    /**
+     * An unknown word with an accent-only dictionary form ("tres", "fete") would otherwise rank
+     * that form below longer completions ("trésor", "fêtes") or drop it. It goes first, matching
+     * what auto-correction commits; known words such as "wurde" or "ou" keep their ranking.
+     */
+    private fun withLeadingOrthographicVariant(
+        top: List<SuggestionResult>,
+        entry: DictionaryEntry,
+        limit: Int
+    ): List<SuggestionResult> {
+        val key = entry.word.lowercase(locale)
+        val score = (top.maxOfOrNull { it.score } ?: 0.0) + ORTHOGRAPHIC_VARIANT_LEAD
+        val leading = SuggestionResult(candidate = entry.word, distance = 0, score = score, source = entry.source)
+        return (listOf(leading) + top.filterNot { it.candidate.lowercase(locale) == key }).take(limit)
     }
 
     internal fun editDistance(input: String, candidate: String, maxDistance: Int): Int =
@@ -742,10 +830,8 @@ class SuggestionEngine(
         return wordNormalizeCache.getOrPut(word) { normalize(word) }
     }
 
-    private fun stripAccents(input: String): String {
-        return accentCache.getOrPut(input) {
-            Normalizer.normalize(input, Normalizer.Form.NFD)
-                .replace("\\p{Mn}".toRegex(), "")
-        }
+    private companion object {
+        /** Keeps the accent-only form ahead of the strongest other candidate. */
+        const val ORTHOGRAPHIC_VARIANT_LEAD = 0.01
     }
 }

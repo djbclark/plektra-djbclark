@@ -5,27 +5,35 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.ViewWeek
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -59,6 +67,18 @@ fun AutoCorrectionCategoryScreen(
     var suggestionsEnabled by remember {
         mutableStateOf(SettingsManager.getSuggestionsEnabled(context))
     }
+    var suggestionsPersonalizationEnabled by remember {
+        mutableStateOf(SettingsManager.getSuggestionsPersonalizationEnabled(context))
+    }
+    var suggestionsAddWordButtonEnabled by remember {
+        mutableStateOf(SettingsManager.getSuggestionsAddWordButtonEnabled(context))
+    }
+    var starterWordsEnabled by remember {
+        mutableStateOf(SettingsManager.getSuggestionStarterWordsEnabled(context))
+    }
+    var autoSpaceAfterSuggestion by remember {
+        mutableStateOf(SettingsManager.getAutoSpaceAfterSuggestion(context))
+    }
     var accentMatchingEnabled by remember {
         mutableStateOf(SettingsManager.getAccentMatchingEnabled(context))
     }
@@ -74,6 +94,25 @@ fun AutoCorrectionCategoryScreen(
     var useEditTypeRanking by remember {
         mutableStateOf(SettingsManager.getUseEditTypeRanking(context))
     }
+    DisposableEffect(context) {
+        val preferences = SettingsManager.getPreferences(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            autoCorrectEnabled = SettingsManager.getAutoCorrectEnabled(context)
+            experimentalSuggestionsEnabled = SettingsManager.isExperimentalSuggestionsEnabled(context)
+            suggestionsEnabled = SettingsManager.getSuggestionsEnabled(context)
+            suggestionsPersonalizationEnabled = SettingsManager.getSuggestionsPersonalizationEnabled(context)
+            suggestionsAddWordButtonEnabled = SettingsManager.getSuggestionsAddWordButtonEnabled(context)
+            starterWordsEnabled = SettingsManager.getSuggestionStarterWordsEnabled(context)
+            autoSpaceAfterSuggestion = SettingsManager.getAutoSpaceAfterSuggestion(context)
+            accentMatchingEnabled = SettingsManager.getAccentMatchingEnabled(context)
+            autoReplaceOnSpaceEnter = SettingsManager.getAutoReplaceOnSpaceEnter(context)
+            maxAutoReplaceDistance = SettingsManager.getMaxAutoReplaceDistance(context)
+            useKeyboardProximity = SettingsManager.getUseKeyboardProximity(context)
+            useEditTypeRanking = SettingsManager.getUseEditTypeRanking(context)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val currentDestination = when (val page = settingsChild(context, "autocorrection")) {
         "Settings" -> AutoCorrectionDestination.Settings
         "UserDictionary" -> AutoCorrectionDestination.UserDictionary
@@ -83,7 +122,10 @@ fun AutoCorrectionCategoryScreen(
     fun navigateTo(destination: AutoCorrectionDestination) {
         openSettingsChild(context, "autocorrection", when (destination) { AutoCorrectionDestination.Main -> "Main"; AutoCorrectionDestination.Settings -> "Settings"; AutoCorrectionDestination.UserDictionary -> "UserDictionary"; AutoCorrectionDestination.AppExactTyping -> "AppExactTyping"; is AutoCorrectionDestination.Edit -> "Edit:${destination.languageCode}" })
     }
-    fun navigateBack() { context.settingsActivity().finish() }
+    // A child page is its own Activity; the page root leaves through its caller, which may be a pane.
+    fun navigateBack() {
+        if (settingsChild(context, "autocorrection") != null) context.settingsActivity().finish() else onBack()
+    }
 
 
     val destination = currentDestination
@@ -91,174 +133,53 @@ fun AutoCorrectionCategoryScreen(
             AutoCorrectionDestination.Main -> {
                 Scaffold(
                     topBar = {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.statusBars),
-                            tonalElevation = 1.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(onClick = { navigateBack() }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.settings_back_content_description)
-                                    )
-                                }
-                                Text(
-                                    text = stringResource(R.string.settings_category_auto_correction),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
-                    }
+            PlektraSettingsHeader(title = stringResource(R.string.settings_category_auto_correction), onBack = { navigateBack() })
+        }
                 ) { paddingValues ->
-                    Column(
+                    SettingsSectionScrollColumn(
                         modifier = modifier
                             .fillMaxWidth()
                             .padding(paddingValues)
-                            .verticalScroll(rememberScrollState())
                     ) {
                         // Text replacements: explicit user/default rules like "ca -> ça".
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_TEXT_REPLACEMENTS)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.TextFields,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-	                                Column(modifier = Modifier.weight(1f)) {
-	                                    Text(
-	                                        text = stringResource(R.string.auto_correct_title),
-	                                        style = MaterialTheme.typography.titleMedium,
-	                                        fontWeight = FontWeight.Medium,
-	                                        maxLines = 1
-	                                    )
-	                                    Text(
-	                                        text = stringResource(R.string.auto_correct_title_description),
-	                                        style = MaterialTheme.typography.bodySmall,
-	                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-	                                        maxLines = 2
-	                                    )
-	                                }
-                                Switch(
-                                    checked = autoCorrectEnabled,
-                                    onCheckedChange = { enabled ->
-                                        autoCorrectEnabled = enabled
-                                        SettingsManager.setAutoCorrectEnabled(context, enabled)
-                                    }
-                                )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.auto_correct_title),
+                            description = stringResource(R.string.auto_correct_title_description),
+                            icon = Icons.Filled.TextFields,
+                            checked = autoCorrectEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_TEXT_REPLACEMENTS,
+                            onCheckedChange = { enabled ->
+                                autoCorrectEnabled = enabled
+                                SettingsManager.setAutoCorrectEnabled(context, enabled)
                             }
-                        }
+                        )
 
                         // Text replacement language/rule sets (only if text replacements are enabled)
                         if (autoCorrectEnabled) {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(80.dp)
-                                    .settingRow(SettingLinkIds.AUTO_CORRECTION_LANGUAGES) {
-                                        navigateTo(AutoCorrectionDestination.Settings)
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Language,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-	                                    Column(modifier = Modifier.weight(1f)) {
-	                                        Text(
-	                                            text = stringResource(R.string.auto_correct_languages_title),
-	                                            style = MaterialTheme.typography.titleMedium,
-	                                            fontWeight = FontWeight.Medium,
-	                                            maxLines = 1
-	                                        )
-	                                        Text(
-	                                            text = stringResource(R.string.auto_correct_languages_description),
-	                                            style = MaterialTheme.typography.bodySmall,
-	                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-	                                            maxLines = 2
-	                                        )
-	                                    }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            SettingsNavigationRow(
+                                title = stringResource(R.string.auto_correct_languages_title),
+                                description = stringResource(R.string.auto_correct_languages_description),
+                                icon = Icons.Filled.Language,
+                                linkId = SettingLinkIds.AUTO_CORRECTION_LANGUAGES,
+                                onClick = {
+                                    navigateTo(AutoCorrectionDestination.Settings)
                                 }
-	                            }
+                            )
                         }
 
                         // Automatic correction: dictionary/suggestion based guessing on boundaries.
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_AUTO_REPLACE)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.TextFields,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_auto_replace_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_auto_replace_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2
-                                    )
-                                }
-                                Switch(
-                                    checked = autoReplaceOnSpaceEnter,
-                                    onCheckedChange = { enabled ->
-                                        autoReplaceOnSpaceEnter = enabled
-                                        SettingsManager.setAutoReplaceOnSpaceEnter(context, enabled)
-                                    },
-                                    enabled = experimentalSuggestionsEnabled
-                                )
+                        SettingsToggleRow(
+                            title = stringResource(R.string.auto_correct_auto_replace_title),
+                            description = stringResource(R.string.auto_correct_auto_replace_description),
+                            icon = Icons.Filled.TextFields,
+                            checked = autoReplaceOnSpaceEnter,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_AUTO_REPLACE,
+                            onCheckedChange = { enabled ->
+                                autoReplaceOnSpaceEnter = enabled
+                                SettingsManager.setAutoReplaceOnSpaceEnter(context, enabled)
                             }
-                        }
+                        )
 
                         // Max auto-replace distance slider (only shown when automatic correction is enabled)
                         if (autoReplaceOnSpaceEnter) {
@@ -315,104 +236,39 @@ fun AutoCorrectionCategoryScreen(
                             }
                         }
 
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_USER_DICTIONARY) {
-                                    navigateTo(AutoCorrectionDestination.UserDictionary)
-                                }
-                        ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Add,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-	                                        text = stringResource(R.string.auto_correct_manage_user_dict_title),
-	                                        style = MaterialTheme.typography.titleMedium,
-	                                        fontWeight = FontWeight.Medium,
-	                                        maxLines = 1
-	                                    )
-	                                    Text(
-	                                        text = stringResource(R.string.auto_correct_manage_user_dict_description),
-	                                        style = MaterialTheme.typography.bodySmall,
-	                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-	                                        maxLines = 2
-	                                    )
-	                                }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-	                            }
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.auto_correct_manage_user_dict_title),
+                            description = stringResource(R.string.auto_correct_manage_user_dict_description),
+                            icon = Icons.Filled.Add,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_USER_DICTIONARY,
+                            onClick = {
+                                navigateTo(AutoCorrectionDestination.UserDictionary)
+                            }
+                        )
 
                         // Exact Typing page: choose the apps where smart typing is off
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_EXACT_TYPING) {
-                                    navigateTo(AutoCorrectionDestination.AppExactTyping)
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Apps,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.app_raw_mode_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.app_raw_mode_row_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.app_raw_mode_title),
+                            description = stringResource(R.string.app_raw_mode_row_description),
+                            icon = Icons.Filled.Apps,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_EXACT_TYPING,
+                            onClick = {
+                                navigateTo(AutoCorrectionDestination.AppExactTyping)
                             }
-                        }
+                        )
 
+                        SettingsSectionDivider(stringResource(R.string.auto_correct_section_suggestions))
                         // Advanced suggestions master toggle
                         Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(80.dp)
+                                    .heightIn(min = 80.dp)
                                     .settingRow(SettingLinkIds.AUTO_CORRECTION_EXPERIMENTAL_SUGGESTIONS)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp),
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -426,14 +282,12 @@ fun AutoCorrectionCategoryScreen(
                                         Text(
                                             text = stringResource(R.string.experimental_suggestions_title),
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1
+                                            fontWeight = FontWeight.Medium
                                         )
                                         Text(
                                             text = stringResource(R.string.experimental_suggestions_subtitle),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     FeatureStatusIcon(FeatureStatus.Experimental)
@@ -451,8 +305,99 @@ fun AutoCorrectionCategoryScreen(
                                 }
                             }
 
-                        TextButton(
-                            modifier = Modifier.fillMaxWidth().settingRow(SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS),
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.Lightbulb,
+                            title = stringResource(R.string.auto_correct_starter_words_title),
+                            description = stringResource(R.string.auto_correct_starter_words_description),
+                            checked = starterWordsEnabled,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_STARTER_WORDS,
+                            onCheckedChange = { enabled ->
+                                starterWordsEnabled = enabled
+                                SettingsManager.setSuggestionStarterWordsEnabled(context, enabled)
+                            }
+                        )
+
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.History,
+                            title = stringResource(R.string.auto_correct_suggestions_personalization_title),
+                            description = stringResource(R.string.auto_correct_suggestions_personalization_description),
+                            checked = suggestionsPersonalizationEnabled,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS_PERSONALIZATION,
+                            onCheckedChange = { enabled ->
+                                suggestionsPersonalizationEnabled = enabled
+                                SettingsManager.setSuggestionsPersonalizationEnabled(context, enabled)
+                            }
+                        )
+
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.AddCircleOutline,
+                            title = stringResource(R.string.auto_correct_add_word_button_title),
+                            description = stringResource(R.string.auto_correct_add_word_button_description),
+                            checked = suggestionsAddWordButtonEnabled,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_ADD_WORD_BUTTON,
+                            onCheckedChange = { enabled ->
+                                suggestionsAddWordButtonEnabled = enabled
+                                SettingsManager.setSuggestionsAddWordButtonEnabled(context, enabled)
+                            }
+                        )
+
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.TextFields,
+                            title = stringResource(R.string.auto_correct_accent_matching_title),
+                            checked = accentMatchingEnabled,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_ACCENT_MATCHING,
+                            onCheckedChange = { enabled ->
+                                accentMatchingEnabled = enabled
+                                SettingsManager.setAccentMatchingEnabled(context, enabled)
+                            }
+                        )
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.TextFields,
+                            title = stringResource(R.string.auto_correct_keyboard_proximity_title),
+                            description = stringResource(R.string.auto_correct_keyboard_proximity_description),
+                            checked = useKeyboardProximity,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_KEYBOARD_PROXIMITY,
+                            onCheckedChange = { enabled ->
+                                useKeyboardProximity = enabled
+                                SettingsManager.setUseKeyboardProximity(context, enabled)
+                            }
+                        )
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.TextFields,
+                            title = stringResource(R.string.auto_correct_edit_type_ranking_title),
+                            description = stringResource(R.string.auto_correct_edit_type_ranking_description),
+                            checked = useEditTypeRanking,
+                            enabled = experimentalSuggestionsEnabled,
+                            linkId = SettingLinkIds.AUTO_CORRECTION_EDIT_TYPE_RANKING,
+                            onCheckedChange = { enabled ->
+                                useEditTypeRanking = enabled
+                                SettingsManager.setUseEditTypeRanking(context, enabled)
+                            }
+                        )
+
+                        // The same stored settings as on their home pages; listed here so they are found with suggestions.
+                        AutoCorrectionSwitchRow(
+                            icon = Icons.Filled.SpaceBar,
+                            title = stringResource(R.string.auto_space_after_suggestion_title),
+                            description = stringResource(R.string.auto_space_after_suggestion_description),
+                            checked = autoSpaceAfterSuggestion,
+                            enabled = true,
+                            linkId = null,
+                            onCheckedChange = { enabled ->
+                                autoSpaceAfterSuggestion = enabled
+                                SettingsManager.setAutoSpaceAfterSuggestion(context, enabled)
+                            }
+                        )
+                        AutoCorrectionLinkRow(
+                            icon = Icons.Filled.ViewWeek,
+                            title = stringResource(R.string.status_bar_buttons_title),
+                            description = stringResource(R.string.auto_correct_keyboard_bar_link_description),
+                            linkId = SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS,
                             onClick = {
                                 context.startActivity(android.content.Intent(context, SettingsActivity::class.java).apply {
                                     putExtra(SettingsActivity.EXTRA_DESTINATION, SettingsActivity.DESTINATION_CUSTOMIZATION)
@@ -460,134 +405,7 @@ fun AutoCorrectionCategoryScreen(
                                         SettingsActivity.CUSTOMIZATION_DESTINATION_STATUS_BAR_BUTTONS)
                                 })
                             }
-                        ) { Text(stringResource(R.string.status_bar_buttons_title)) }
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_ACCENT_MATCHING)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.TextFields,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_accent_matching_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                }
-                                Switch(
-                                    checked = accentMatchingEnabled,
-                                    onCheckedChange = { enabled ->
-                                        accentMatchingEnabled = enabled
-                                        SettingsManager.setAccentMatchingEnabled(context, enabled)
-                                    },
-                                    enabled = experimentalSuggestionsEnabled
-                                )
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_KEYBOARD_PROXIMITY)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.TextFields,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_keyboard_proximity_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_keyboard_proximity_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2
-                                    )
-                                }
-                                Switch(
-                                    checked = useKeyboardProximity,
-                                    onCheckedChange = { enabled ->
-                                        useKeyboardProximity = enabled
-                                        SettingsManager.setUseKeyboardProximity(context, enabled)
-                                    },
-                                    enabled = experimentalSuggestionsEnabled
-                                )
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .settingRow(SettingLinkIds.AUTO_CORRECTION_EDIT_TYPE_RANKING)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.TextFields,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_edit_type_ranking_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.auto_correct_edit_type_ranking_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                                Switch(
-                                    checked = useEditTypeRanking,
-                                    onCheckedChange = { enabled ->
-                                        useEditTypeRanking = enabled
-                                        SettingsManager.setUseEditTypeRanking(context, enabled)
-                                    },
-                                    enabled = experimentalSuggestionsEnabled
-                                )
-                            }
-                        }
-
+                        )
                     }
                 }
             }
@@ -633,6 +451,31 @@ private sealed class AutoCorrectionDestination {
     data class Edit(val languageCode: String) : AutoCorrectionDestination()
     object UserDictionary : AutoCorrectionDestination()
     object AppExactTyping : AutoCorrectionDestination()
+}
+
+@Composable
+private fun AutoCorrectionSwitchRow(
+    icon: ImageVector,
+    title: String,
+    description: String? = null,
+    checked: Boolean,
+    enabled: Boolean,
+    linkId: String?,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SettingsToggleRow(title = title, description = description, checked = checked, icon = icon,
+        onCheckedChange = onCheckedChange, enabled = enabled, linkId = linkId)
+}
+
+@Composable
+private fun AutoCorrectionLinkRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    linkId: String,
+    onClick: () -> Unit
+) {
+    SettingsNavigationRow(title = title, description = description, icon = icon, linkId = linkId, onClick = onClick)
 }
 
 private enum class UserDictSource { DEFAULT, USER }
@@ -706,76 +549,25 @@ private fun UserDictionaryScreen(
 
     Scaffold(
         topBar = {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars),
-                tonalElevation = 1.dp
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.settings_back_content_description)
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.user_dict_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
+            PlektraSettingsHeader(
+                title = stringResource(R.string.user_dict_title),
+                onBack = onBack,
+                bottom = {
+        if (searchActive) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
                             modifier = Modifier
-                                .padding(start = 8.dp)
-                                .weight(1f)
-                        )
-                        IconButton(
-                            onClick = {
-                                if (searchActive) {
-                                    searchActive = false
-                                    searchQuery = ""
-                                } else {
-                                    searchActive = true
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = if (searchActive) Icons.Filled.Close else Icons.Filled.Search,
-                                contentDescription = stringResource(
-                                    if (searchActive) R.string.auto_correct_clear_search
-                                    else R.string.auto_correct_search_description
-                                )
-                            )
-                        }
-                        IconButton(onClick = { showAddDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.user_dict_add_button)
-                            )
-                        }
-                    }
-                    if (searchActive) {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            placeholder = {
-                                Text(stringResource(R.string.auto_correct_search_placeholder))
-                            },
-                            singleLine = true,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = stringResource(R.string.auto_correct_search_description)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        placeholder = {
+            Text(stringResource(R.string.auto_correct_search_placeholder))
+        },
+        singleLine = true,
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = stringResource(R.string.auto_correct_search_description)
                                 )
                             },
                             trailingIcon = {
@@ -790,6 +582,31 @@ private fun UserDictionaryScreen(
                             }
                         )
                     }
+                }
+            ) {
+                IconButton(
+                    onClick = {
+                        if (searchActive) {
+                            searchActive = false
+                            searchQuery = ""
+                        } else {
+                            searchActive = true
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (searchActive) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = stringResource(
+                            if (searchActive) R.string.auto_correct_clear_search
+                            else R.string.auto_correct_search_description
+                        )
+                    )
+                }
+                IconButton(onClick = { showAddDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.user_dict_add_button)
+                    )
                 }
             }
         }
@@ -815,8 +632,7 @@ private fun UserDictionaryScreen(
             } else {
                 items(filteredEntries) { entry ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        tonalElevation = 1.dp
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier

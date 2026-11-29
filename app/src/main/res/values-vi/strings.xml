@@ -258,6 +258,7 @@
     <string name="nav_mode_keycode">Keycode</string>
     <string name="nav_mode_action">Hành động</string>
     <string name="nav_mode_none">Không có</string>
+    <string name="nav_mode_command">Lệnh</string>
     <string name="nav_mode_use_default">Dùng mặc định: %1$s</string>
     <string name="nav_mode_save">Lưu</string>
     <string name="nav_mode_cancel">Hủy</string>
@@ -712,7 +713,6 @@
     <string name="quick_launcher_no_results">Không có kết quả cho “%1$s”</string>
     <string name="quick_launcher_enter_hint">Enter</string>
     <string name="nav_mode_guide_title">Hướng dẫn Nav Mode</string>
-    <string name="nav_mode_guide_description">Cách Ctrl, ánh xạ, phím tắt ứng dụng và gợi ý bố cục hoạt động cùng nhau.</string>
     <string name="nav_mode_guide_text">Nav Mode biến các phím chữ thành phím điều hướng và phím tắt. Kết quả có thể khác nhau theo ứng dụng, vì một số ứng dụng hiểu hành động trình soạn thảo Android, còn ứng dụng khác chỉ phản hồi phím tắt Ctrl thật.
 
 Điều hướng khi giữ Ctrl
@@ -810,7 +810,7 @@ Mỗi phím có thể cấu hình là Keycode, Action, Native Ctrl hoặc None. 
     <string name="debug_recorder_share">Chia sẻ</string>
     <string name="debug_recorder_share_chooser">Chia sẻ báo cáo debug</string>
     <string name="debug_recorder_copied">Đã sao chép báo cáo debug (%1$d sự kiện)</string>
-    <string name="debug_recorder_status">Trình ghi: %1$s · Sự kiện: %2$d</string>
+    <string name="debug_recorder_status">Trình ghi: %1$s, Sự kiện: %2$d</string>
     <string name="debug_recorder_status_recording">đang ghi</string>
     <string name="debug_recorder_status_stopped">đã dừng</string>
     <string name="debug_recorder_started_at">Bắt đầu lúc: </string>
@@ -879,6 +879,8 @@ Mỗi phím có thể cấu hình là Keycode, Action, Native Ctrl hoặc None. 
     <string name="dynamic_variation_slot_count_description">Cố gắng hiển thị %1$d mục động giữa các nút thanh trạng thái.</string>
     <string name="dynamic_variation_resize_to_content_title">Đổi kích thước biến thể động</string>
     <string name="dynamic_variation_resize_to_content_description">Khi bật, các mục động lấp đầy hàng còn trống dựa trên số mục đang hiển thị. Khi tắt, chúng giữ kích thước ô từ thanh trượt và căn trái.</string>
+    <string name="shared_row_variations_first_title">Biến thể trước gợi ý</string>
+    <string name="shared_row_variations_first_description">Hiển thị các biến thể của chữ cái cuối thay cho gợi ý từ khi còn có. Tắt: biến thể chỉ xuất hiện khi không có gợi ý.</string>
     <string name="keyboard_theme_tab_colors">Màu sắc</string>
     <string name="keyboard_theme_tab_keys">Phím</string>
 
@@ -1155,4 +1157,44 @@ Mỗi phím có thể cấu hình là Keycode, Action, Native Ctrl hoặc None. 
     <string name="software_keyboard_key_hints_title">Hiện nhãn phụ</string>
     <string name="software_keyboard_key_hints_description">Hiện ký tự thay thế khi nhấn giữ ở góc trên bên phải và ký tự Alt hoặc SYM ở góc dưới bên trái phím.</string>
     <string name="kw_on_screen_key_hints">gợi ý phím, nhãn góc, nhấn giữ, Alt, SYM, ký tự phụ</string>
+    <string name="auto_space_after_suggestion_title">Dấu cách sau gợi ý</string>
+    <string name="auto_space_after_suggestion_description">Tự động thêm dấu cách sau khi chấp nhận một từ gợi ý.</string>
+    <string name="kw_text_input_auto_space_after_suggestion">gợi ý, dấu cách, khoảng trắng, từ, dấu phẩy, dấu câu</string>
+    <string name="auto_correct_section_suggestions">Gợi ý</string>
+    <string name="auto_correct_starter_words_title">Từ mở đầu</string>
+    <string name="auto_correct_starter_words_description">Gợi ý các từ phổ biến khi ô trống và sau một câu. Khi tắt cá nhân hóa, chỉ lấy từ từ điển.</string>
+    <string name="auto_correct_keyboard_bar_link_description">Chọn nơi gợi ý xuất hiện trên thanh bàn phím.</string>
+    <string name="kw_auto_correction_starter_words">từ mở đầu, ô trống, câu mới, từ đầu tiên, từ phổ biến, từ điển, gợi ý</string>
+    <string name="clicks_button_binding_reading">Đang đọc gán phím hiện tại từ bàn phím…</string>
+    <string name="clicks_button_binding_last_known">Gán phím đã biết gần nhất; bàn phím chưa được kết nối.</string>
+    <string name="app_appearance_settings_fullscreen_title">Cài đặt toàn màn hình</string>
+    <string name="app_appearance_settings_fullscreen_description">Ẩn thanh trạng thái trong phần cài đặt. Tiêu đề trang và các thao tác dùng hàng trên cùng. Vuốt xuống từ cạnh trên để hiện thanh trạng thái trong giây lát.</string>
+    <string name="kw_app_appearance_settings_fullscreen">toàn màn hình, thanh trạng thái, ẩn, tiêu đề, hàng trên cùng, tai thỏ, lỗ camera</string>
+    <string name="settings_search_close">Đóng tìm kiếm</string>
+    <string name="keyboard_backlight_section_title">Đèn nền bàn phím</string>
+    <string name="keyboard_backlight_follows_display_title">Đèn nền theo màn hình</string>
+    <string name="keyboard_backlight_follows_display_description">Giữ đèn bàn phím sáng cho đến khi màn hình tắt và bật lại khi màn hình bật. Dùng cài đặt của thiết bị; Plektra không chạy nền cho việc này.</string>
+    <string name="keyboard_backlight_state_reading">Đang đọc cài đặt thiết bị…</string>
+    <string name="keyboard_backlight_state_unknown">Không rõ trạng thái hiện tại</string>
+    <string name="keyboard_backlight_state_on">Bật: đèn sáng cho đến khi màn hình tắt</string>
+    <string name="keyboard_backlight_state_off_timeout">Tắt: đèn tắt sau %1$s giây</string>
+    <string name="keyboard_backlight_state_off_light_disabled">Tắt: đèn bàn phím đang tắt</string>
+    <string name="keyboard_backlight_read_at">%1$s (đọc lúc %2$s)</string>
+    <string name="keyboard_backlight_last_read">%1$s (đọc lần cuối %2$s; có thể đã thay đổi)</string>
+    <string name="keyboard_backlight_shizuku_not_running">Hãy khởi động Shizuku để đọc và thay đổi cài đặt này.</string>
+    <string name="keyboard_backlight_shizuku_not_authorized">Hãy cho phép Plektra trong Shizuku để đọc và thay đổi cài đặt này.</string>
+    <string name="keyboard_backlight_shizuku_allow">Cho phép trong Shizuku</string>
+    <string name="keyboard_backlight_check_again">Kiểm tra lại</string>
+    <string name="keyboard_backlight_open_system_settings">Cài đặt đèn nền hệ thống</string>
+    <string name="keyboard_backlight_system_settings_unavailable">Cài đặt đèn nền hệ thống không khả dụng.</string>
+    <string name="keyboard_backlight_firmware_changed">Hệ thống đã được cập nhật. Plektra chỉ thay đổi cài đặt này trên firmware đã xác minh. Để tắt, hãy chọn thời gian trong cài đặt đèn nền hệ thống.</string>
+    <string name="keyboard_backlight_restore_timeout">Khi tắt, thời gian trước đó là %1$s giây sẽ được khôi phục.</string>
+    <string name="keyboard_backlight_restore_light_off">Khi tắt, đèn bàn phím sẽ tắt lại như trước.</string>
+    <string name="keyboard_backlight_outcome_no_original">Plektra không có thời gian trước đó để khôi phục. Hãy chọn trong cài đặt đèn nền hệ thống.</string>
+    <string name="keyboard_backlight_outcome_unrestorable">Thời gian hiện tại không thể khôi phục chính xác sau này nên không có gì thay đổi.</string>
+    <string name="keyboard_backlight_outcome_service_unverified">Dịch vụ đèn nền của nhà sản xuất không khớp với phiên bản đã xác minh nên không có gì thay đổi.</string>
+    <string name="keyboard_backlight_outcome_read_failed">Không thể đọc cài đặt đèn nền nên không có gì thay đổi.</string>
+    <string name="keyboard_backlight_outcome_record_failed">Không thể cập nhật thời gian đã lưu.</string>
+    <string name="keyboard_backlight_outcome_write_failed">Thiết bị không chấp nhận thay đổi.</string>
+    <string name="keyboard_backlight_outcome_uncertain">Không thể xác nhận thay đổi và nó vẫn có thể có hiệu lực. Thời gian trước đó vẫn được lưu. Hãy khởi động lại điện thoại trước khi thay đổi tiếp.</string>
 </resources>

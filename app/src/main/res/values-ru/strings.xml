@@ -244,6 +244,7 @@
     <string name="nav_mode_keycode">Код</string>
     <string name="nav_mode_action">Действие</string>
     <string name="nav_mode_none">Ничего</string>
+    <string name="nav_mode_command">Команда</string>
     <string name="nav_mode_use_default">Использовать умолчания: %1$s</string>
     <string name="nav_mode_save">Сохранить</string>
     <string name="nav_mode_cancel">Отмена</string>
@@ -712,7 +713,6 @@
     <string name="quick_launcher_no_results">Нет результатов для «%1$s»</string>
     <string name="quick_launcher_enter_hint">Enter</string>
     <string name="nav_mode_guide_title">Руководство Nav Mode</string>
-    <string name="nav_mode_guide_description">Как Ctrl, назначения, ярлыки приложений и подсказки раскладки работают вместе.</string>
     <string name="nav_mode_guide_text">Nav Mode превращает буквенные клавиши в клавиши навигации и ярлыков. Результат может различаться по приложениям: одни приложения понимают действия редактора Android, а другие реагируют только на настоящие сочетания Ctrl.
 
 Навигация с удержанием Ctrl
@@ -810,7 +810,7 @@ Nav Mode использует физическое положение клави
     <string name="debug_recorder_share">Поделиться</string>
     <string name="debug_recorder_share_chooser">Поделиться отладочным отчетом</string>
     <string name="debug_recorder_copied">Отладочный отчет скопирован (%1$d событий)</string>
-    <string name="debug_recorder_status">Регистратор: %1$s · Событий: %2$d</string>
+    <string name="debug_recorder_status">Регистратор: %1$s, Событий: %2$d</string>
     <string name="debug_recorder_status_recording">запись</string>
     <string name="debug_recorder_status_stopped">остановлен</string>
     <string name="debug_recorder_started_at">Запущено в: </string>
@@ -879,6 +879,8 @@ Nav Mode использует физическое положение клави
     <string name="dynamic_variation_slot_count_description">Стремиться показывать %1$d динамических элементов между кнопками панели состояния.</string>
     <string name="dynamic_variation_resize_to_content_title">Изменять размер динамических вариантов</string>
     <string name="dynamic_variation_resize_to_content_description">Если включено, динамические элементы заполняют доступную строку в зависимости от их количества. Если выключено, они сохраняют размер слота из ползунка и остаются выровненными слева.</string>
+    <string name="shared_row_variations_first_title">Варианты перед подсказками</string>
+    <string name="shared_row_variations_first_description">Показывает варианты последней буквы вместо подсказок слов, пока они есть. Выключено: варианты появляются, только если подсказок нет.</string>
     <string name="keyboard_theme_tab_colors">Цвета</string>
     <string name="keyboard_theme_tab_keys">Клавиши</string>
 
@@ -1167,4 +1169,44 @@ Nav Mode использует физическое положение клави
     <string name="software_keyboard_key_hints_title">Показывать дополнительные подписи</string>
     <string name="software_keyboard_key_hints_description">Показывает справа вверху альтернативу долгого нажатия, а слева внизу — символ Alt или SYM клавиши.</string>
     <string name="kw_on_screen_key_hints">подсказки клавиш, угловые подписи, долгое нажатие, Alt, SYM, дополнительные символы</string>
+    <string name="auto_space_after_suggestion_title">Пробел после подсказок</string>
+    <string name="auto_space_after_suggestion_description">Автоматически добавлять пробел после принятия предложенного слова.</string>
+    <string name="kw_text_input_auto_space_after_suggestion">подсказка, подсказки, пробел, отступ, слово, запятая, пунктуация</string>
+    <string name="auto_correct_section_suggestions">Подсказки</string>
+    <string name="auto_correct_starter_words_title">Начальные слова</string>
+    <string name="auto_correct_starter_words_description">Предлагать частые слова в пустом поле и после предложения. Без персонализации — только из словаря.</string>
+    <string name="auto_correct_keyboard_bar_link_description">Выберите, где подсказки появляются на панели клавиатуры.</string>
+    <string name="kw_auto_correction_starter_words">начальные слова, пустое поле, новое предложение, первое слово, частые слова, словарь, подсказки</string>
+    <string name="clicks_button_binding_reading">Чтение текущего назначения с клавиатуры…</string>
+    <string name="clicks_button_binding_last_known">Последнее известное назначение; клавиатура не подключена.</string>
+    <string name="app_appearance_settings_fullscreen_title">Настройки на весь экран</string>
+    <string name="app_appearance_settings_fullscreen_description">Скрывает строку состояния в настройках. Заголовок страницы и действия занимают верхнюю строку. Проведите вниз от верхнего края, чтобы ненадолго показать строку состояния.</string>
+    <string name="kw_app_appearance_settings_fullscreen">весь экран, полноэкранный, строка состояния, скрыть, заголовок, верхняя строка, вырез, камера</string>
+    <string name="settings_search_close">Закрыть поиск</string>
+    <string name="keyboard_backlight_section_title">Подсветка клавиатуры</string>
+    <string name="keyboard_backlight_follows_display_title">Подсветка следует за экраном</string>
+    <string name="keyboard_backlight_follows_display_description">Подсветка клавиатуры остаётся включённой до выключения экрана и снова включается вместе с ним. Используется настройка устройства; Plektra для этого не работает в фоне.</string>
+    <string name="keyboard_backlight_state_reading">Чтение настройки устройства…</string>
+    <string name="keyboard_backlight_state_unknown">Текущее состояние неизвестно</string>
+    <string name="keyboard_backlight_state_on">Вкл.: подсветка горит до выключения экрана</string>
+    <string name="keyboard_backlight_state_off_timeout">Выкл.: подсветка гаснет через %1$s с</string>
+    <string name="keyboard_backlight_state_off_light_disabled">Выкл.: подсветка клавиатуры выключена</string>
+    <string name="keyboard_backlight_read_at">%1$s (прочитано в %2$s)</string>
+    <string name="keyboard_backlight_last_read">%1$s (последнее чтение %2$s; могло измениться)</string>
+    <string name="keyboard_backlight_shizuku_not_running">Запустите Shizuku, чтобы читать и менять эту настройку.</string>
+    <string name="keyboard_backlight_shizuku_not_authorized">Разрешите Plektra в Shizuku, чтобы читать и менять эту настройку.</string>
+    <string name="keyboard_backlight_shizuku_allow">Разрешить в Shizuku</string>
+    <string name="keyboard_backlight_check_again">Проверить снова</string>
+    <string name="keyboard_backlight_open_system_settings">Системные настройки подсветки</string>
+    <string name="keyboard_backlight_system_settings_unavailable">Системные настройки подсветки недоступны.</string>
+    <string name="keyboard_backlight_firmware_changed">Система обновлена. Plektra меняет эту настройку только на проверенной прошивке. Чтобы отключить её, выберите время в системных настройках подсветки.</string>
+    <string name="keyboard_backlight_restore_timeout">При отключении восстанавливается прежнее время %1$s с.</string>
+    <string name="keyboard_backlight_restore_light_off">При отключении подсветка клавиатуры снова выключается, как раньше.</string>
+    <string name="keyboard_backlight_outcome_no_original">У Plektra нет прежнего времени для восстановления. Выберите его в системных настройках подсветки.</string>
+    <string name="keyboard_backlight_outcome_unrestorable">Текущее время нельзя было бы потом точно восстановить, поэтому ничего не изменено.</string>
+    <string name="keyboard_backlight_outcome_service_unverified">Служба подсветки производителя не соответствует проверенной версии, поэтому ничего не изменено.</string>
+    <string name="keyboard_backlight_outcome_read_failed">Не удалось прочитать настройку подсветки, поэтому ничего не изменено.</string>
+    <string name="keyboard_backlight_outcome_record_failed">Не удалось обновить сохранённое время.</string>
+    <string name="keyboard_backlight_outcome_write_failed">Устройство не приняло изменение.</string>
+    <string name="keyboard_backlight_outcome_uncertain">Не удалось подтвердить изменение, и оно ещё может вступить в силу. Прежнее время сохранено. Перезапустите телефон перед следующим изменением.</string>
 </resources>

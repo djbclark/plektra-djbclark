@@ -222,6 +222,7 @@ internal object BackupPreferenceContract {
             "french_punctuation_spacing" to PreferenceValueType.BOOLEAN,
             "french_punctuation_only_french" to PreferenceValueType.BOOLEAN,
             "comma_space" to PreferenceValueType.BOOLEAN,
+            "auto_space_after_suggestion" to PreferenceValueType.BOOLEAN,
             "auto_space_punctuation" to PreferenceValueType.STRING,
             "space_after_punctuation" to PreferenceValueType.STRING,
             "smart_quotes" to PreferenceValueType.BOOLEAN,
@@ -235,6 +236,11 @@ internal object BackupPreferenceContract {
             "typing_sound_custom_file_name" to PreferenceValueType.STRING,
             "typing_sound_custom_display_name" to PreferenceValueType.STRING,
             "app_language_tag" to PreferenceValueType.STRING,
+            "app_theme_mode" to PreferenceValueType.STRING,
+            "app_dark_surface_style" to PreferenceValueType.STRING,
+            "app_dynamic_color" to PreferenceValueType.BOOLEAN,
+            "app_settings_fullscreen" to PreferenceValueType.BOOLEAN,
+            "app_settings_style" to PreferenceValueType.STRING,
             "app_enter_behavior_enabled" to PreferenceValueType.BOOLEAN,
             "app_enter_behavior_preset" to PreferenceValueType.STRING,
             "app_enter_behavior_overrides" to PreferenceValueType.STRING,
@@ -261,7 +267,10 @@ internal object BackupPreferenceContract {
             "hardware_keypad_auto_open" to PreferenceValueType.BOOLEAN,
             "software_keyboard_emoji_page_in_cycle" to PreferenceValueType.BOOLEAN,
             "keyboard_bar_show_on_launcher" to PreferenceValueType.BOOLEAN,
+            "hide_ime_caption_bar" to PreferenceValueType.BOOLEAN,
+            "ime_switcher_in_bar" to PreferenceValueType.BOOLEAN,
             "keyboard_bar_hidden_apps" to PreferenceValueType.STRING_SET,
+            "hardware_only_mode" to PreferenceValueType.BOOLEAN,
             "accessibility_live_announcements_enabled" to PreferenceValueType.BOOLEAN,
             "accessibility_read_second_row_enabled" to PreferenceValueType.BOOLEAN,
             "accessibility_suggestions_announcement_delay_ms" to PreferenceValueType.LONG,
@@ -287,6 +296,9 @@ internal object BackupPreferenceContract {
             "sym_mappings_page2_custom" to PreferenceValueType.STRING,
             "user_dictionary_entries" to PreferenceValueType.STRING,
             "suggestions_bold" to PreferenceValueType.BOOLEAN,
+            "suggestions_personalization_enabled" to PreferenceValueType.BOOLEAN,
+            "suggestion_starter_words_enabled" to PreferenceValueType.BOOLEAN,
+            "suggestions_add_word_button_enabled" to PreferenceValueType.BOOLEAN,
             "auto_correct_enabled" to PreferenceValueType.BOOLEAN,
             "auto_correct_enabled_languages" to PreferenceValueType.STRING,
             "suggestions_enabled" to PreferenceValueType.BOOLEAN,
@@ -345,6 +357,7 @@ internal object BackupPreferenceContract {
             "status_bar_variations_visible" to PreferenceValueType.BOOLEAN,
             "dynamic_variation_bar_slot_count" to PreferenceValueType.INT,
             "dynamic_variation_bar_resize_to_content" to PreferenceValueType.BOOLEAN,
+            "shared_row_variations_first" to PreferenceValueType.BOOLEAN,
             "launcher_shortcuts" to PreferenceValueType.STRING,
             "launcher_shortcuts_enabled" to PreferenceValueType.BOOLEAN,
             "quick_launcher_auto_start_single" to PreferenceValueType.BOOLEAN,
@@ -423,6 +436,8 @@ internal object BackupPreferenceContract {
             "titan2_elite_max_icon_shrink" to PreferenceValueType.INT,
             "show_status_bar" to PreferenceValueType.BOOLEAN, // djb/toolbox
             "experimental_candidates_view_enabled" to PreferenceValueType.BOOLEAN,
+            // The share folder URI stays local: its grant belongs to this installation.
+            "share_gallery_album" to PreferenceValueType.BOOLEAN,
             "experimental_smooth_caret" to PreferenceValueType.BOOLEAN,
             "alt_shift_layout_switch" to PreferenceValueType.BOOLEAN,
             "ctrl_space_layout_switch" to PreferenceValueType.BOOLEAN,
@@ -529,7 +544,10 @@ internal object BackupPreferenceContract {
         "field_scoped_virtual_previous_override" to "runtime-derived state",
         "typing_sound_updated_at" to "runtime refresh marker",
         "clicks_bluetooth_permission_explained" to "permission UI state",
-        "clicks_manual_charging_until" to "transient runtime state"
+        "clicks_manual_charging_until" to "transient runtime state",
+        "clicks_red_button_binding_pending_output" to "keyboard firmware sync state",
+        "clicks_keyboard_button_binding_pending_output" to "keyboard firmware sync state",
+        "clicks_microphone_button_binding_pending_output" to "keyboard firmware sync state"
     )
 
     fun expectedExportType(prefName: String, key: String): PreferenceValueType? {

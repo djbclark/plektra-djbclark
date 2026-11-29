@@ -34,23 +34,25 @@ private enum class KeyboardBarEditorMode { Normal, Slim }
 
 internal enum class KeyboardBarSettingsPage { Contents, Buttons, Variations, Indicators }
 
+internal object KeyboardBarSharedRowSettings {
+    /** The precedence between suggestions and variations only matters when both share one row. */
+    fun precedenceApplies(suggestions: Boolean, actions: Boolean, arrangement: KeyboardBarArrangement): Boolean =
+        suggestions && actions && arrangement == KeyboardBarArrangement.SHARED
+
+    /** Mirrors the profile the settings page opens with. */
+    fun precedenceApplies(context: android.content.Context): Boolean {
+        val configuration = KeyboardBarConfiguration.read(context)
+        return if (SettingsManager.getStatusBarPresentationMode(context) == SettingsManager.StatusBarPresentationMode.SLIM) {
+            precedenceApplies(configuration.slimProfile.suggestions, configuration.slimProfile.actions, KeyboardBarArrangement.SHARED)
+        } else precedenceApplies(configuration.suggestions, configuration.actions, configuration.arrangement)
+    }
+}
+
 @Composable
 internal fun KeyboardBarCheckRow(label: String, checked: Boolean, linkId: String,
     description: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().settingRow(linkId)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f))
-            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
-    }
+    SettingsToggleRow(title = label, description = description, checked = checked,
+        onCheckedChange = onChange, enabled = enabled, linkId = linkId)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,7 +69,11 @@ internal fun KeyboardBarSettingsScreen(
     var suggestionsEnabled by remember { mutableStateOf(SettingsManager.getSuggestionsEnabled(context)) }
     var suggestionsBold by remember { mutableStateOf(SettingsManager.getSuggestionsBold(context)) }
     var showOnLauncher by remember { mutableStateOf(SettingsManager.getShowKeyboardBarOnLauncher(context)) }
+    var hideImeCaptionBar by remember { mutableStateOf(SettingsManager.getHideImeCaptionBar(context)) }
+    var imeSwitcherInBar by remember { mutableStateOf(SettingsManager.getImeSwitcherInBar(context)) }
     var hiddenAppCount by remember { mutableStateOf(SettingsManager.getKeyboardBarHiddenPackages(context).size) }
+    var hardwareOnly by remember { mutableStateOf(SettingsManager.getHardwareOnlyMode(context)) }
+    var hardwareOnlyConfirmation by remember { mutableStateOf(false) }
     var indicators by remember { mutableStateOf(SettingsManager.getModifierIndicators(context)) }
     var variationsVisible by remember {
         mutableStateOf(SettingsManager.areStatusBarVariationsEnabled(context))
@@ -78,6 +84,7 @@ internal fun KeyboardBarSettingsScreen(
     var dynamicVariationsResizeToContent by remember {
         mutableStateOf(SettingsManager.getDynamicVariationBarResizeToContent(context))
     }
+    var sharedRowVariationsFirst by remember { mutableStateOf(SettingsManager.getSharedRowVariationsFirst(context)) }
     var editorMode by rememberSaveable {
         mutableStateOf(
             if (
@@ -108,8 +115,10 @@ internal fun KeyboardBarSettingsScreen(
             rightSlots = SettingsManager.getStatusBarSlotsRight(context)
             showOnLauncher = SettingsManager.getShowKeyboardBarOnLauncher(context)
             hiddenAppCount = SettingsManager.getKeyboardBarHiddenPackages(context).size
+            hardwareOnly = SettingsManager.getHardwareOnlyMode(context)
             dynamicVariationSlotCount = SettingsManager.getDynamicVariationBarSlotCount(context)
             dynamicVariationsResizeToContent = SettingsManager.getDynamicVariationBarResizeToContent(context)
+            sharedRowVariationsFirst = SettingsManager.getSharedRowVariationsFirst(context)
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -228,9 +237,20 @@ internal fun KeyboardBarSettingsScreen(
             }
             KeyboardTextScaleSettingsCard()
             SettingsSectionDivider(stringResource(R.string.keyboard_bar_layout_section))
-            KeyboardBarArrangementField(arrangement, displayedSuggestions && displayedActions) {
+            // Slim always combines its rows (KeyboardBarConfiguration.presentation).
+            KeyboardBarArrangementField(if (editingSlim) KeyboardBarArrangement.SHARED else arrangement,
+                !editingSlim && displayedSuggestions && displayedActions) {
                 arrangement = it
                 KeyboardBarConfiguration.setArrangement(context, it)
+            }
+            if (KeyboardBarSharedRowSettings.precedenceApplies(displayedSuggestions, displayedActions,
+                    if (editingSlim) KeyboardBarArrangement.SHARED else arrangement)) {
+                KeyboardBarCheckRow(stringResource(R.string.shared_row_variations_first_title), sharedRowVariationsFirst,
+                    SettingLinkIds.KEYBOARD_BAR_SHARED_ROW_VARIATIONS_FIRST,
+                    stringResource(R.string.shared_row_variations_first_description)) {
+                    sharedRowVariationsFirst = it
+                    SettingsManager.setSharedRowVariationsFirst(context, it)
+                }
             }
             KeyboardBarNavigationRow(Icons.Filled.SmartButton, stringResource(R.string.status_bar_buttons_section),
                 stringResource(R.string.keyboard_bar_buttons_summary,
@@ -242,11 +262,33 @@ internal fun KeyboardBarSettingsScreen(
                 stringResource(R.string.keyboard_bar_variations_summary), "keyboard_bar.variations") {
                 openSettingsChild(context, "customization", "KeyboardBarVariations")
             }
+            if (ImeCaptionBarSettings.canControlCaptionBar()) {
+                KeyboardBarCheckRow(stringResource(R.string.keyboard_bar_hide_ime_caption_bar), hideImeCaptionBar,
+                    SettingLinkIds.KEYBOARD_BAR_HIDE_IME_CAPTION, stringResource(R.string.keyboard_bar_hide_ime_caption_bar_description)) {
+                    hideImeCaptionBar = it
+                    SettingsManager.setHideImeCaptionBar(context, it)
+                }
+            }
+            KeyboardBarCheckRow(stringResource(R.string.keyboard_bar_ime_switcher_in_bar), imeSwitcherInBar,
+                "keyboard_bar.ime_switcher_in_bar", stringResource(R.string.keyboard_bar_ime_switcher_in_bar_description)) {
+                imeSwitcherInBar = it
+                SettingsManager.setImeSwitcherInBar(context, it)
+            }
             KeyboardBarNavigationRow(Icons.Filled.Tune, stringResource(R.string.keyboard_bar_system_controls),
-                stringResource(R.string.keyboard_bar_system_controls_description), "keyboard_bar.system_controls") {
+                stringResource(R.string.keyboard_bar_system_controls_description), SettingLinkIds.KEYBOARD_BAR_SYSTEM_CONTROLS) {
                 ImeCaptionBarSettings.open(context)
             }
             SettingsSectionDivider(stringResource(R.string.keyboard_bar_visibility_section))
+            KeyboardBarCheckRow(stringResource(R.string.hardware_only_mode_title), hardwareOnly,
+                SettingLinkIds.KEYBOARD_BAR_HARDWARE_ONLY, stringResource(R.string.hardware_only_mode_description)) { enabled ->
+                // Only a missing keyboard needs a warning; detection can miss one, so it never blocks the choice.
+                if (enabled && !rocks.pkb.plektra.inputmethod.DeviceSpecific.hasConnectedHardwareKeyboard()) {
+                    hardwareOnlyConfirmation = true
+                } else {
+                    hardwareOnly = enabled
+                    SettingsManager.setHardwareOnlyMode(context, enabled)
+                }
+            }
             KeyboardBarCheckRow(stringResource(R.string.keyboard_bar_show_on_launcher), showOnLauncher,
                 "status_bar.show_on_launcher", stringResource(R.string.keyboard_bar_show_on_launcher_description)) {
                 showOnLauncher = it; SettingsManager.setShowKeyboardBarOnLauncher(context, it)
@@ -331,66 +373,41 @@ internal fun KeyboardBarSettingsScreen(
                     }
                 }
 
-                Surface(modifier = Modifier.fillMaxWidth().settingRow("status_bar.resize_variations")) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.dynamic_variation_resize_to_content_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = stringResource(R.string.dynamic_variation_resize_to_content_description),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = dynamicVariationsResizeToContent,
-                            onCheckedChange = { enabled ->
-                                dynamicVariationsResizeToContent = enabled
-                                SettingsManager.setDynamicVariationBarResizeToContent(context, enabled)
-                            }
-                        )
+                SettingsToggleRow(
+                    title = stringResource(R.string.dynamic_variation_resize_to_content_title),
+                    description = stringResource(R.string.dynamic_variation_resize_to_content_description),
+                    checked = dynamicVariationsResizeToContent,
+                    linkId = "status_bar.resize_variations",
+                    onCheckedChange = { enabled ->
+                        dynamicVariationsResizeToContent = enabled
+                        SettingsManager.setDynamicVariationBarResizeToContent(context, enabled)
                     }
-                }
+                )
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth().settingRow("customization.variations", onCustomizeVariations)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Tune,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.variation_customize_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                SettingsNavigationRow(
+                    title = stringResource(R.string.variation_customize_title),
+                    icon = Icons.Filled.Tune,
+                    linkId = "customization.variations",
+                    onClick = onCustomizeVariations
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (hardwareOnlyConfirmation) {
+        AlertDialog(onDismissRequest = { hardwareOnlyConfirmation = false },
+            title = { Text(stringResource(R.string.hardware_only_mode_no_keyboard_title)) },
+            text = { Text(stringResource(R.string.hardware_only_mode_no_keyboard_message)) },
+            dismissButton = { TextButton(onClick = { hardwareOnlyConfirmation = false }) {
+                Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = {
+                hardwareOnly = true
+                SettingsManager.setHardwareOnlyMode(context, true)
+                hardwareOnlyConfirmation = false
+            }) { Text(stringResource(R.string.hardware_only_mode_no_keyboard_confirm)) } })
     }
 
     if (resetConfirmation) {
@@ -421,7 +438,8 @@ internal fun KeyboardBarSettingsScreen(
 
 }
 @Composable
-private fun KeyboardBarArrangementField(value: KeyboardBarArrangement, enabled: Boolean, onChange: (KeyboardBarArrangement) -> Unit) {
+private fun KeyboardBarArrangementField(value: KeyboardBarArrangement, enabled: Boolean,
+    onChange: (KeyboardBarArrangement) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     fun label(choice: KeyboardBarArrangement) = when (choice) {
         KeyboardBarArrangement.SUGGESTIONS_FIRST -> R.string.keyboard_bar_suggestions_first
@@ -435,10 +453,6 @@ private fun KeyboardBarArrangementField(value: KeyboardBarArrangement, enabled: 
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
             colors = ListItemDefaults.colors(headlineColor = if (enabled) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)))
-        if (enabled && value == KeyboardBarArrangement.SHARED) {
-            Text(stringResource(R.string.keyboard_bar_shared_behavior), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
     if (expanded) AlertDialog(onDismissRequest = { expanded = false },
         title = { Text(stringResource(R.string.keyboard_bar_arrangement)) },
@@ -457,9 +471,5 @@ private fun KeyboardBarArrangementField(value: KeyboardBarArrangement, enabled: 
 @Composable
 internal fun KeyboardBarNavigationRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String,
     summary: String? = null, linkId: String, onClick: () -> Unit) {
-    ListItem(modifier = Modifier.fillMaxWidth().settingRow(linkId, onClick).clickable(onClick = onClick),
-        leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
-        headlineContent = { Text(title) },
-        supportingContent = summary?.let { { Text(it) } },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+    SettingsNavigationRow(title = title, description = summary, icon = icon, linkId = linkId, onClick = onClick)
 }

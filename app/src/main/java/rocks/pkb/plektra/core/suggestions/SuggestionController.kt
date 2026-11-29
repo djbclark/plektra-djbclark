@@ -8,6 +8,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.inputmethod.InputConnection
 import android.util.Log
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.CancellationException
 import java.util.Locale
@@ -56,9 +57,8 @@ class SuggestionController(
         },
         onWordReset = {
             cancelPendingWordSuggestions()
-            latestSuggestions.set(emptyList())
             pendingAddUserWord = null
-            suggestionsListener?.invoke(emptyList())
+            publishEmptySuggestions()
         },
         autoSpacePunctuationProvider = { settingsProvider().autoSpacePunctuation }
     )
@@ -100,6 +100,10 @@ class SuggestionController(
             settingsProvider = settingsProvider,
             languageProvider = { currentLocale.language },
             knownWordProvider = { word -> isKnownWordInActiveDictionaries(word) },
+            accentPromotionAllowed = { word, personalized ->
+                (listOf(dictionaryRepository) + activeExtraSuggestionEngines().map { it.repository })
+                    .allowsAccentPromotion(word, personalized)
+            },
             exactReplacementProvider = { word, boundaryChar ->
                 val boundary = boundaryChar ?: ' '
                 AutoCorrector.processText(
@@ -143,11 +147,11 @@ class SuggestionController(
         if (!preserveInputContext) {
             previousCompletedWord = null
             sentenceStartPending = true
+            neutralSentenceStart = false
             tracker.reset()
         }
         pendingAddUserWord = null
-        latestSuggestions.set(emptyList())
-        suggestionsListener?.invoke(emptyList())
+        publishEmptySuggestions()
         // Keep the active word and pending cursor context when only dictionary files changed.
         schedulePrimaryDictionaryLoad(refreshAfterLoad = true)
     }
@@ -161,11 +165,15 @@ class SuggestionController(
     }
 
     private val latestSuggestions: AtomicReference<List<SuggestionResult>> = AtomicReference(emptyList())
+    @Volatile private var latestSuggestionsPersonalized: Boolean = false
+    // Orders final suggestion publication (cache write + listener delivery) against cross-thread
+    // OFF invalidation without ever holding this lock across repository lookups or background UI calls.
+    private val publishLock = Any()
     // Dedicated IO scope so dictionary preload never blocks the main thread.
     private val loadScope = CoroutineScope(Dispatchers.IO)
     private val suggestionScope = CoroutineScope(Dispatchers.Default)
     private var currentLoadJob: Job? = null
-    private var suggestionJob: Job? = null
+    private val suggestionJob = AtomicReference<Job?>(null)
     private val cursorHandler = Handler(Looper.getMainLooper())
     private var cursorRunnable: Runnable? = null
     private val cursorDebounceMs = 120L
@@ -174,41 +182,148 @@ class SuggestionController(
     private var pendingInitialContextConnection: InputConnection? = null
     @Volatile private var pendingPrimaryRefreshAfterLoad: Boolean = false
     @Volatile private var pendingExtraRefreshAfterLoad: Boolean = false
-    @Volatile private var suggestionGeneration: Int = 0
+    private val suggestionGeneration = AtomicInteger(0)
     private var sentenceStartPending: Boolean = true
+    private var neutralSentenceStart = false
+
+    private data class PublishedSuggestionsSnapshot(
+        val suggestions: List<SuggestionResult>,
+        val personalized: Boolean,
+        val generation: Int
+    )
 
     private fun cancelPendingWordSuggestions() {
-        suggestionGeneration += 1
-        suggestionJob?.cancel()
-        suggestionJob = null
+        val jobToCancel = synchronized(publishLock) {
+            suggestionGeneration.incrementAndGet()
+            suggestionJob.getAndSet(null)
+        }
+        jobToCancel?.cancel()
     }
 
-    private fun updateSuggestionsForWord(word: String) {
+    private fun publishEmptySuggestions() {
+        synchronized(publishLock) {
+            latestSuggestionsPersonalized = false
+            latestSuggestions.set(emptyList())
+            suggestionsListener?.invoke(emptyList())
+        }
+    }
+
+    /**
+     * Publishes start words from the bundled dictionary alone. They carry nothing learned, so the
+     * personalization barriers do not apply to them.
+     */
+    private fun publishNeutralStarterSuggestions(generation: Int) {
+        val settings = settingsProvider()
+        val suggestions = if (settings.starterWordsEnabled && dictionaryRepository.isReady) {
+            starterSuggestions(settings.copy(personalizationEnabled = false))
+        } else {
+            emptyList()
+        }
+        synchronized(publishLock) {
+            val currentSettings = settingsProvider()
+            val published = suggestions.takeIf {
+                isEnabled() && currentSettings.suggestionsEnabled && currentSettings.starterWordsEnabled
+            }.orEmpty()
+            if (published.isNotEmpty() && generation != suggestionGeneration.get()) return
+            latestSuggestionsPersonalized = false
+            latestSuggestions.set(published)
+            suggestionsListener?.invoke(published)
+        }
+    }
+
+    private fun publishPersonalizedSuggestions(
+        suggestions: List<SuggestionResult>,
+        generation: Int
+    ) {
+        synchronized(publishLock) {
+            val currentSettings = settingsProvider()
+            if (
+                !isEnabled() ||
+                !currentSettings.suggestionsEnabled ||
+                !currentSettings.personalizationEnabled
+            ) {
+                latestSuggestionsPersonalized = false
+                latestSuggestions.set(emptyList())
+                suggestionsListener?.invoke(emptyList())
+                return
+            }
+            if (generation != suggestionGeneration.get()) {
+                return
+            }
+            latestSuggestionsPersonalized = suggestions.isNotEmpty()
+            latestSuggestions.set(suggestions)
+            suggestionsListener?.invoke(suggestions)
+        }
+    }
+
+    /**
+     * Thread-safe immediate privacy barrier used when personalization is turned off from a
+     * non-main thread (for example, live backup restore) before [onSettingsChanged] runs on main.
+     * Performs no repository lookups or UI callbacks; cancels any active job outside [publishLock].
+     */
+    fun invalidatePersonalizedSuggestionsImmediately() {
+        val jobToCancel = synchronized(publishLock) {
+            suggestionGeneration.incrementAndGet()
+            latestSuggestionsPersonalized = false
+            latestSuggestions.set(emptyList())
+            suggestionJob.getAndSet(null)
+        }
+        jobToCancel?.cancel()
+    }
+
+    private fun updateSuggestionsForWord(
+        word: String,
+        clearPublishedSuggestions: Boolean = false
+    ) {
         val settings = settingsProvider()
         if (!isEnabled() || !settings.suggestionsEnabled || word.isBlank() || word.length > 48) {
             cancelPendingWordSuggestions()
             pendingAddUserWord = null
-            latestSuggestions.set(emptyList())
-            suggestionsListener?.invoke(emptyList())
+            publishEmptySuggestions()
             return
         }
         if (debugLogging) {
             Log.d("PlektraIME", "trackerWordChanged='$word' len=${word.length}")
         }
 
-        val generation = suggestionGeneration + 1
-        suggestionGeneration = generation
-        suggestionJob?.cancel()
-
         val wordSnapshot = word
         val localeSnapshot = currentLocale
         val layoutSnapshot = keyboardLayoutProvider()
         val primaryRepository = dictionaryRepository
-        // This is a bounded hash lookup, independent of expensive suggestion ranking.
-        // Publish the new label immediately rather than hiding the add button until results arrive.
-        pendingAddUserWord = addWordCandidateFor(wordSnapshot, primaryRepository)
-        suggestionsListener?.invoke(latestSuggestions.get())
-        val extraRepositories = activeExtraSuggestionEngines().mapNotNull { extra ->
+        // Bounded hash lookup stays strictly outside publishLock.
+        val initialPendingCandidate = addWordCandidateFor(wordSnapshot, primaryRepository, settings)
+
+        var generation = 0
+        var activeSettings = settings
+        var shouldLaunch = false
+        var previousJob: Job? = null
+        synchronized(publishLock) {
+            val currentSettings = settingsProvider()
+            previousJob = suggestionJob.getAndSet(null)
+            generation = suggestionGeneration.incrementAndGet()
+            if (!isEnabled() || !currentSettings.suggestionsEnabled) {
+                pendingAddUserWord = null
+                latestSuggestionsPersonalized = false
+                latestSuggestions.set(emptyList())
+                suggestionsListener?.invoke(emptyList())
+            } else {
+                activeSettings = currentSettings
+                if (clearPublishedSuggestions || (!currentSettings.personalizationEnabled && latestSuggestionsPersonalized)) {
+                    latestSuggestionsPersonalized = false
+                    latestSuggestions.set(emptyList())
+                }
+                pendingAddUserWord = if (currentSettings.showAddWordButton) initialPendingCandidate else null
+                suggestionsListener?.invoke(latestSuggestions.get())
+                shouldLaunch = true
+            }
+        }
+        previousJob?.cancel()
+        if (!shouldLaunch) return
+
+        val personalizedSnapshot = activeSettings.personalizationEnabled
+        val extraEngines = activeExtraSuggestionEngines()
+        val activeRepositories = listOf(primaryRepository) + extraEngines.map { it.repository }
+        val extraRepositories = extraEngines.mapNotNull { extra ->
             if (!extra.repository.isReady) {
                 scheduleRepositoryLoad(extra.repository, refreshAfterLoad = true)
                 null
@@ -217,18 +332,23 @@ class SuggestionController(
             }
         }
 
-        suggestionJob = suggestionScope.launch {
+        val launchedJob = suggestionScope.launch {
             // Coalesce key repeat/backspace bursts before doing CPU-bound dictionary work.
             delay(40)
+            if (generation != suggestionGeneration.get()) return@launch
+            if (personalizedSnapshot && !settingsProvider().personalizationEnabled) return@launch
+            val promoteAccent = activeSettings.accentMatching && activeRepositories.allowsAccentPromotion(wordSnapshot, personalizedSnapshot)
             val primary = if (primaryRepository.isReady) {
                 SuggestionEngine(primaryRepository, locale = localeSnapshot, debugLogging = debugLogging).apply {
                     setKeyboardLayout(layoutSnapshot)
                 }.suggest(
                     wordSnapshot,
-                    settings.maxSuggestions,
-                    settings.accentMatching,
-                    settings.useKeyboardProximity,
-                    settings.useEditTypeRanking
+                    activeSettings.maxSuggestions,
+                    activeSettings.accentMatching,
+                    activeSettings.useKeyboardProximity,
+                    activeSettings.useEditTypeRanking,
+                    personalizedSnapshot,
+                    allowAccentPromotion = promoteAccent
                 )
             } else {
                 emptyList()
@@ -241,29 +361,68 @@ class SuggestionController(
                     setKeyboardLayout(layoutSnapshot)
                 }.suggest(
                     wordSnapshot,
-                    settings.maxSuggestions,
-                    settings.accentMatching,
-                    settings.useKeyboardProximity,
-                    settings.useEditTypeRanking
+                    activeSettings.maxSuggestions,
+                    activeSettings.accentMatching,
+                    activeSettings.useKeyboardProximity,
+                    activeSettings.useEditTypeRanking,
+                    personalizedSnapshot,
+                    allowAccentPromotion = promoteAccent
                 )
             }
 
             coroutineContext.ensureActive()
-            val next = mergeSuggestionResults(primary, extraSuggestions, settings.maxSuggestions, localeSnapshot)
-            val pendingCandidate = addWordCandidateFor(wordSnapshot, primaryRepository)
+            if (generation != suggestionGeneration.get()) return@launch
+            if (personalizedSnapshot && !settingsProvider().personalizationEnabled) return@launch
+            val next = mergeSuggestionResults(primary, extraSuggestions, activeSettings.maxSuggestions, localeSnapshot)
 
             cursorHandler.post {
-                if (!isEnabled() || generation != suggestionGeneration || tracker.currentWord != wordSnapshot) {
+                val preCheckSettings = settingsProvider()
+                if (
+                    !isEnabled() ||
+                    !preCheckSettings.suggestionsEnabled ||
+                    generation != suggestionGeneration.get() ||
+                    tracker.currentWord != wordSnapshot ||
+                    (personalizedSnapshot && !preCheckSettings.personalizationEnabled)
+                ) {
                     return@post
                 }
-                pendingAddUserWord = pendingCandidate
-                latestSuggestions.set(next)
-                suggestionsListener?.invoke(next)
+                // Repository lookup runs strictly outside publishLock.
+                val pendingCandidate = addWordCandidateFor(wordSnapshot, primaryRepository, preCheckSettings)
+
+                synchronized(publishLock) {
+                    val currentSettings = settingsProvider()
+                    if (
+                        !isEnabled() ||
+                        !currentSettings.suggestionsEnabled ||
+                        generation != suggestionGeneration.get() ||
+                        tracker.currentWord != wordSnapshot ||
+                        (personalizedSnapshot && !currentSettings.personalizationEnabled)
+                    ) {
+                        return@post
+                    }
+                    pendingAddUserWord = if (currentSettings.showAddWordButton) pendingCandidate else null
+                    latestSuggestionsPersonalized = personalizedSnapshot && next.isNotEmpty()
+                    latestSuggestions.set(next)
+                    suggestionsListener?.invoke(next)
+                }
             }
         }
+        val jobToCancel = synchronized(publishLock) {
+            if (generation == suggestionGeneration.get()) {
+                suggestionJob.getAndSet(launchedJob)
+            } else {
+                launchedJob
+            }
+        }
+        jobToCancel?.cancel()
     }
 
-    private fun addWordCandidateFor(word: String?, repository: DictionaryRepository = dictionaryRepository): String? {
+    private fun addWordCandidateFor(
+        word: String?,
+        repository: DictionaryRepository = dictionaryRepository,
+        settings: SuggestionSettings = settingsProvider()
+    ): String? {
+        if (!settings.showAddWordButton) return null
         val candidate = word?.trim() ?: return null
         if (candidate.isEmpty() || candidate.length > 48 || candidate.none { it.isLetterOrDigit() }) return null
         if (!repository.isReady) return null
@@ -293,6 +452,7 @@ class SuggestionController(
         if (normalizedText.isNotEmpty() && normalizedText.any { it.isLetterOrDigit() }) {
             autoReplaceController.clearRejectedWords()
             pendingAddUserWord = null
+            neutralSentenceStart = false
         }
         
         tracker.onCharacterCommitted(normalizedText)
@@ -346,14 +506,14 @@ class SuggestionController(
         } else {
             pendingAddUserWord = null
         }
-        handleCompletedWordBoundary(completedWord, boundaryChar)
+        handleCompletedWordBoundary(completedWord, boundaryChar, inputConnection)
         return result
     }
 
     /**
      * Reads the word at cursor immediately without debounce.
      * Use this when entering a text field to show suggestions right away.
-     * If dictionary is not ready yet, does nothing - normal typing/cursor flow will handle it.
+     * If the dictionary is still loading, reads the latest context once it is ready.
      */
     fun readInitialContext(inputConnection: InputConnection?) {
         if (!isEnabled()) return
@@ -363,13 +523,19 @@ class SuggestionController(
             ensureDictionaryLoaded(refreshAfterLoad = true)
             return
         }
-        
+        publishInitialContext(inputConnection)
+    }
+
+    private fun publishInitialContext(inputConnection: InputConnection): Boolean {
         val word = extractWordAtCursor(inputConnection)
         if (!word.isNullOrBlank()) {
             tracker.setWord(word)
         } else if (previousCompletedWord == null) {
-            publishSentenceStartPredictionsOrStarter()
+            publishSentenceStartPredictionsOrStarter(inputConnection)
+        } else {
+            return false
         }
+        return true
     }
 
     fun onCursorMoved(inputConnection: InputConnection?) {
@@ -377,10 +543,12 @@ class SuggestionController(
         ensureDictionaryLoaded()
         cursorRunnable?.let { cursorHandler.removeCallbacks(it) }
         if (inputConnection == null) {
+            pendingInitialContextConnection = null
             tracker.reset()
             previousCompletedWord = null
             sentenceStartPending = true
-            suggestionsListener?.invoke(emptyList())
+            neutralSentenceStart = false
+            publishEmptySuggestions()
             return
         }
         cursorRunnable = Runnable {
@@ -388,7 +556,9 @@ class SuggestionController(
             if (!dictionaryRepository.isReady) {
                 tracker.reset()
                 previousCompletedWord = null
-                suggestionsListener?.invoke(emptyList())
+                pendingInitialContextConnection = inputConnection
+                ensureDictionaryLoaded(refreshAfterLoad = true)
+                publishEmptySuggestions()
                 return@Runnable
             }
             val word = extractWordAtCursor(inputConnection)
@@ -403,7 +573,7 @@ class SuggestionController(
                 } else {
                     previousCompletedWord = null
                     sentenceStartPending = true
-                    publishSentenceStartPredictionsOrStarter()
+                    publishSentenceStartPredictionsOrStarter(inputConnection)
                 }
             }
         }
@@ -415,12 +585,12 @@ class SuggestionController(
         cursorRunnable = null
         pendingInitialContextConnection = null
         cancelPendingWordSuggestions()
-        latestSuggestions.set(emptyList())
         tracker.onContextChanged()
         pendingAddUserWord = null
         previousCompletedWord = null
         sentenceStartPending = true
-        suggestionsListener?.invoke(emptyList())
+        neutralSentenceStart = false
+        publishEmptySuggestions()
     }
 
     fun onNavModeToggle() {
@@ -428,6 +598,7 @@ class SuggestionController(
         tracker.onContextChanged()
         previousCompletedWord = null
         sentenceStartPending = true
+        neutralSentenceStart = false
     }
 
     fun addUserWord(word: String) {
@@ -446,7 +617,7 @@ class SuggestionController(
     }
 
     fun markUsed(word: String) {
-        if (!isEnabled()) return
+        if (!isEnabled() || !settingsProvider().personalizationEnabled) return
         dictionaryRepositoryCache.values
             .ifEmpty { listOf(dictionaryRepository) }
             .forEach { repository -> repository.markUsed(word) }
@@ -484,8 +655,15 @@ class SuggestionController(
         val trimmed = candidate.trim()
         if (trimmed.isEmpty()) return
 
-        val current = latestSuggestions.get()
-        val suggestion = current.firstOrNull { it.candidate.equals(trimmed, ignoreCase = true) }
+        // Capture published list, provenance, and generation atomically before leaving publishLock.
+        val snapshot = synchronized(publishLock) {
+            PublishedSuggestionsSnapshot(
+                suggestions = latestSuggestions.get(),
+                personalized = latestSuggestionsPersonalized,
+                generation = suggestionGeneration.get()
+            )
+        }
+        val suggestion = snapshot.suggestions.firstOrNull { it.candidate.equals(trimmed, ignoreCase = true) }
         if (suggestion?.kind == SuggestionKind.NEXT_WORD) {
             forgetNextWordSuggestion(trimmed, hardDeleteEverywhere = hardDeleteUserWord)
         }
@@ -498,13 +676,52 @@ class SuggestionController(
             }
         }
 
-        val next = fillWithStarterSuggestions(
-            current.filterNot { it.candidate.equals(trimmed, ignoreCase = true) },
-            settingsProvider(),
-            excludedCandidates = setOf(trimmed)
-        )
-        latestSuggestions.set(next)
-        suggestionsListener?.invoke(next)
+        val remaining = snapshot.suggestions.filterNot { it.candidate.equals(trimmed, ignoreCase = true) }
+        val settings = settingsProvider()
+        val nextWithStarters = if (settings.personalizationEnabled) {
+            fillWithStarterSuggestions(
+                remaining,
+                settings,
+                excludedCandidates = setOf(trimmed)
+            )
+        } else {
+            remaining
+        }
+        val nextIsPersonalized = snapshot.personalized ||
+            nextWithStarters.any { it.kind != SuggestionKind.CURRENT_WORD }
+
+        synchronized(publishLock) {
+            val currentSettings = settingsProvider()
+            if (!isEnabled() || !currentSettings.suggestionsEnabled) {
+                latestSuggestionsPersonalized = false
+                latestSuggestions.set(emptyList())
+                suggestionsListener?.invoke(emptyList())
+                return
+            }
+            if (snapshot.generation != suggestionGeneration.get()) {
+                // Superseded by concurrent OFF invalidation, settings change, context reset,
+                // or newer word update; do not resurrect the pre-barrier snapshot.
+                return
+            }
+            if (!currentSettings.personalizationEnabled) {
+                if (snapshot.personalized) {
+                    // Snapshot originated from a personalized computation; clear rather than
+                    // republishing ON-ranked CURRENT_WORD items under OFF.
+                    latestSuggestionsPersonalized = false
+                    latestSuggestions.set(emptyList())
+                    suggestionsListener?.invoke(emptyList())
+                    return
+                }
+                val neutralRemaining = remaining.filter(SuggestionResult::isNeutral)
+                latestSuggestionsPersonalized = false
+                latestSuggestions.set(neutralRemaining)
+                suggestionsListener?.invoke(neutralRemaining)
+                return
+            }
+            latestSuggestionsPersonalized = nextIsPersonalized && nextWithStarters.isNotEmpty()
+            latestSuggestions.set(nextWithStarters)
+            suggestionsListener?.invoke(nextWithStarters)
+        }
     }
 
     private fun forgetNextWordSuggestion(candidate: String, hardDeleteEverywhere: Boolean) {
@@ -544,14 +761,61 @@ class SuggestionController(
         if (!isEnabled()) return false
         val undone = autoReplaceController.handleBackspaceUndo(keyCode, inputConnection)
         if (undone) {
-            pendingAddUserWord = autoReplaceController.consumeLastUndoOriginalWord()
+            val original = autoReplaceController.consumeLastUndoOriginalWord()
+            pendingAddUserWord = if (settingsProvider().showAddWordButton) original else null
         }
         return undone
     }
 
-    fun pendingAddWord(): String? = pendingAddUserWord
+    fun pendingAddWord(): String? = if (settingsProvider().showAddWordButton) pendingAddUserWord else null
     fun clearPendingAddWord() {
         pendingAddUserWord = null
+    }
+
+    /**
+     * Re-evaluates active suggestions and pending add-word state after suggestion settings change
+     * (e.g., toggling personalization or the add-word button, or restoring a backup).
+     * Stored dictionary and n-gram data are preserved untouched.
+     */
+    fun onSettingsChanged(inputConnection: InputConnection? = null) {
+        cancelPendingWordSuggestions()
+        val settings = settingsProvider()
+        if (!isEnabled() || !settings.suggestionsEnabled) {
+            pendingAddUserWord = null
+            previousCompletedWord = null
+            publishEmptySuggestions()
+            return
+        }
+        if (!settings.personalizationEnabled) {
+            previousCompletedWord = null
+            synchronized(publishLock) {
+                latestSuggestionsPersonalized = false
+                latestSuggestions.set(emptyList())
+            }
+        }
+        ensureDictionaryLoaded(refreshAfterLoad = true)
+        val activeWord = tracker.currentWord.takeIf { it.isNotBlank() }
+            ?: extractWordAtCursor(inputConnection)?.takeIf { it.isNotBlank() }
+        if (activeWord != null) {
+            if (tracker.currentWord != activeWord) {
+                tracker.setWord(activeWord, notify = false)
+            }
+            updateSuggestionsForWord(
+                activeWord,
+                clearPublishedSuggestions = !settings.personalizationEnabled
+            )
+        } else {
+            pendingAddUserWord = null
+            if (!settings.personalizationEnabled) {
+                publishSentenceStartPredictionsOrStarter(inputConnection)
+            } else if (previousCompletedWord != null) {
+                publishNextWordPredictions(previousCompletedWord!!)
+            } else if (dictionaryRepository.isReady) {
+                publishSentenceStartPredictionsOrStarter()
+            } else {
+                publishEmptySuggestions()
+            }
+        }
     }
 
     internal fun clearLearnedNextWordsForTests() {
@@ -565,17 +829,34 @@ class SuggestionController(
 
     fun destroy() {
         currentLoadJob?.cancel()
-        suggestionJob?.cancel()
+        suggestionJob.getAndSet(null)?.cancel()
         cursorRunnable?.let { cursorHandler.removeCallbacks(it) }
         nextWordPredictor.destroy()
     }
 
-    private fun handleCompletedWordBoundary(completedWord: String?, boundaryChar: Char?) {
+    private fun handleCompletedWordBoundary(
+        completedWord: String?,
+        boundaryChar: Char?,
+        inputConnection: InputConnection?
+    ) {
         val settings = settingsProvider()
-        if (!settings.suggestionsEnabled || !isStorageAvailable()) {
+        if (!isEnabled() || !settings.suggestionsEnabled || !isStorageAvailable()) {
             previousCompletedWord = null
-            latestSuggestions.set(emptyList())
-            suggestionsListener?.invoke(emptyList())
+            publishEmptySuggestions()
+            return
+        }
+
+        if (!settings.personalizationEnabled) {
+            previousCompletedWord = null
+            neutralSentenceStart = when {
+                isSentenceEnd(boundaryChar) -> true
+                isSentencePadding(boundaryChar) -> completedWord.isNullOrBlank() &&
+                    (sentenceStartAt(inputConnection) ?: neutralSentenceStart)
+                else -> false
+            }
+            sentenceStartPending = neutralSentenceStart
+            if (neutralSentenceStart && settings.starterWordsEnabled) ensureDictionaryLoaded(refreshAfterLoad = true)
+            publishSentenceStartPredictionsOrStarter()
             return
         }
 
@@ -600,21 +881,24 @@ class SuggestionController(
                 if (previous != null) {
                     publishNextWordPredictions(previous)
                 } else {
-                    latestSuggestions.set(emptyList())
-                    suggestionsListener?.invoke(emptyList())
+                    publishEmptySuggestions()
                 }
             }
             else -> {
                 previousCompletedWord = null
                 sentenceStartPending = true
-                latestSuggestions.set(emptyList())
-                suggestionsListener?.invoke(emptyList())
+                publishEmptySuggestions()
             }
         }
     }
 
     private fun publishNextWordPredictions(previousWord: String) {
+        val generation = suggestionGeneration.get()
         val settings = settingsProvider()
+        if (!settings.suggestionsEnabled || !settings.personalizationEnabled) {
+            publishEmptySuggestions()
+            return
+        }
         val primary = nextWordPredictor.predict(
             currentLocale,
             previousWord,
@@ -626,15 +910,27 @@ class SuggestionController(
         val predictions = mergeSuggestionResults(primary, extras, settings.maxSuggestions)
         val suggestions = fillWithStarterSuggestions(predictions, settings)
         if (suggestions.isNotEmpty()) {
-            latestSuggestions.set(suggestions)
-            suggestionsListener?.invoke(suggestions)
+            publishPersonalizedSuggestions(suggestions, generation)
         } else {
-            publishStarterSuggestions()
+            publishStarterSuggestions(generation)
         }
     }
 
-    private fun publishSentenceStartPredictionsOrStarter() {
+    private fun publishSentenceStartPredictionsOrStarter(inputConnection: InputConnection? = null) {
+        val generation = suggestionGeneration.get()
         val settings = settingsProvider()
+        if (!settings.suggestionsEnabled) {
+            publishEmptySuggestions()
+            return
+        }
+        if (!settings.personalizationEnabled) {
+            if (inputConnection != null) {
+                neutralSentenceStart = sentenceStartAt(inputConnection) == true
+                sentenceStartPending = neutralSentenceStart
+            }
+            if (neutralSentenceStart) publishNeutralStarterSuggestions(generation) else publishEmptySuggestions()
+            return
+        }
         val primary = nextWordPredictor.predictSentenceStart(currentLocale, settings.maxSuggestions)
         val extras = activeExtraLocales().flatMap { locale ->
             nextWordPredictor.predictSentenceStart(locale, settings.maxSuggestions)
@@ -642,34 +938,37 @@ class SuggestionController(
         val predictions = mergeSuggestionResults(primary, extras, settings.maxSuggestions)
         val suggestions = fillWithStarterSuggestions(predictions, settings)
         if (suggestions.isNotEmpty()) {
-            latestSuggestions.set(suggestions)
-            suggestionsListener?.invoke(suggestions)
+            publishPersonalizedSuggestions(suggestions, generation)
         } else {
-            publishStarterSuggestions()
+            publishStarterSuggestions(generation)
         }
     }
 
     private fun publishStarterSuggestions() {
+        publishStarterSuggestions(suggestionGeneration.get())
+    }
+
+    private fun publishStarterSuggestions(generation: Int) {
         val settings = settingsProvider()
-        if (!settings.suggestionsEnabled || !dictionaryRepository.isReady) {
-            latestSuggestions.set(emptyList())
-            suggestionsListener?.invoke(emptyList())
+        if (!settings.suggestionsEnabled || !settings.personalizationEnabled || !dictionaryRepository.isReady) {
+            publishEmptySuggestions()
             return
         }
 
         val suggestions = starterSuggestions(settings)
-        latestSuggestions.set(suggestions)
-        suggestionsListener?.invoke(suggestions)
+        publishPersonalizedSuggestions(suggestions, generation)
     }
 
     private fun starterSuggestions(settings: SuggestionSettings): List<SuggestionResult> {
-        val primary = starterSuggestionsFor(dictionaryRepository, PRIMARY_SUGGESTION_BOOST, settings.maxSuggestions)
+        if (!settings.starterWordsEnabled) return emptyList()
+        val personalized = settings.personalizationEnabled
+        val primary = starterSuggestionsFor(dictionaryRepository, PRIMARY_SUGGESTION_BOOST, settings.maxSuggestions, personalized)
         val extras = activeExtraSuggestionEngines().flatMap { extra ->
             if (!extra.repository.isReady) {
                 scheduleRepositoryLoad(extra.repository, refreshAfterLoad = true)
                 emptyList()
             } else {
-                starterSuggestionsFor(extra.repository, 0.0, settings.maxSuggestions)
+                starterSuggestionsFor(extra.repository, 0.0, settings.maxSuggestions, personalized)
             }
         }
         return mergeSuggestionResults(primary, extras, settings.maxSuggestions)
@@ -709,9 +1008,10 @@ class SuggestionController(
     private fun starterSuggestionsFor(
         repository: DictionaryRepository,
         scoreBoost: Double,
-        limit: Int
+        limit: Int,
+        usePersonalization: Boolean
     ): List<SuggestionResult> {
-        return repository.topCommonEntries(limit * 3)
+        return repository.topCommonEntries(limit * 3, usePersonalization)
             .map { entry ->
                 SuggestionResult(
                     candidate = entry.word,
@@ -822,6 +1122,21 @@ class SuggestionController(
                 ?.toChar()
         }
     }
+
+    /** True at an empty field or after a sentence end; null when the editor text is unavailable. */
+    private fun sentenceStartAt(inputConnection: InputConnection?): Boolean? {
+        val before = try {
+            inputConnection?.getTextBeforeCursor(SENTENCE_CONTEXT_CHARS, 0)
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        val last = before.trimEnd(::isSentencePadding).lastOrNull()
+        return if (last == null) before.length < SENTENCE_CONTEXT_CHARS else isSentenceEnd(last)
+    }
+
+    private fun isSentenceEnd(char: Char?): Boolean = char != null && char in SENTENCE_ENDS
+
+    private fun isSentencePadding(char: Char?): Boolean = char == ' ' || char == '\t' || char == '\u00A0'
 
     private fun lastCharBeforeCursor(inputConnection: InputConnection?): Char? {
         return try {
@@ -937,15 +1252,7 @@ class SuggestionController(
 
         pendingInitialContextConnection?.let { inputConnection ->
             pendingInitialContextConnection = null
-            val word = extractWordAtCursor(inputConnection)
-            if (!word.isNullOrBlank()) {
-                tracker.setWord(word)
-                return
-            }
-            if (previousCompletedWord == null) {
-                publishSentenceStartPredictionsOrStarter()
-                return
-            }
+            if (publishInitialContext(inputConnection)) return
         }
 
         val word = tracker.currentWord
@@ -962,5 +1269,7 @@ class SuggestionController(
     companion object {
         private const val CURSOR_WORD_CONTEXT_CHARS = 128
         private const val PRIMARY_SUGGESTION_BOOST = 0.35
+        private const val SENTENCE_CONTEXT_CHARS = 64
+        private val SENTENCE_ENDS = setOf('.', '!', '?', '…', '\n')
     }
 }

@@ -1,4 +1,5 @@
 import importlib.util
+from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
@@ -11,6 +12,96 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('debug_device', Path(__file__).resolve().parents[1] / 'debug_device.py')
 debug = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(debug)
+
+
+def write_tar(path, entries):
+    with tarfile.open(path, 'w') as archive:
+        for name, data in entries.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
+
+
+def is_pidof(args):
+    return args[:2] == ('sh', '-c') and args[2].startswith('pidof ')
+
+
+class FakeApp:
+    """Device side of a restore: app files by absolute path, plus a process the test can start."""
+
+    def __init__(self, test, device, on_restored=None, on_selected=None):
+        self.test, self.device, self.on_restored = test, device, on_restored
+        self.on_selected = on_selected
+        self.files, self.pid, self.calls, self.selected = {}, '', [], 'other.keyboard/Service'
+        self.de = '/data/user_de/0/' + device.package
+
+    def absolute(self, path):
+        return path if path.startswith('/') else '/data/data/' + self.device.package + '/' + path.removeprefix('./')
+
+    def run(self, args, stdin=None, **kwargs):
+        remote = args[args.index('-C') + 1]
+        base = self.de if remote.startswith('/') else '/data/data/' + self.device.package
+        with tarfile.open(fileobj=stdin) as archive:
+            for member in archive:
+                if member.isfile():
+                    self.files[base + '/' + member.name.removeprefix('./')] = archive.extractfile(member).read()
+        if remote.startswith('/') and self.on_restored:
+            self.on_restored(self)
+        return debug.subprocess.CompletedProcess(args, 0, b'', b'')
+
+    def shell(self, *args, **kwargs):
+        self.calls.append(args)
+        if args[:2] == ('ime', 'list'):
+            return 'other.keyboard/Service'
+        if args[:2] == ('ime', 'set'):
+            self.selected = args[2]
+            if self.on_selected and self.selected.startswith(self.device.package + '/'):
+                self.on_selected(self)
+        if args[:2] == ('am', 'force-stop'):
+            self.pid = ''
+        if args[:4] == ('run-as', self.device.package, 'rm', '-f'):
+            self.test.assertFalse(self.pid)
+            self.files.pop(self.absolute(args[4]), None)
+        if is_pidof(args):
+            return self.pid
+        if args[:3] == ('run-as', self.device.package, 'sh') and 'sha256sum' in args[4]:
+            data = self.files.get(self.absolute(args[-1]))
+            return 'missing' if data is None else debug.hashlib.sha256(data).hexdigest() + '  ' + args[-1]
+        if args[:3] == ('run-as', self.device.package, 'sh'):
+            return self.files.get(self.absolute(args[-1]), b'').decode()
+        return ''
+
+    def restore(self, backup):
+        with patch.object(self.device, 'shell', side_effect=self.shell), \
+             patch.object(self.device, 'current_ime', side_effect=lambda: self.selected), \
+             patch.object(debug.subprocess, 'run', side_effect=self.run), \
+             patch.object(debug.time, 'sleep'):
+            self.device.restore(backup, {})
+
+
+def write_backup(device, folder, credential, device_data):
+    backup = Path(folder)
+    (backup / 'base.apk').write_bytes(b'apk')
+    write_tar(backup / debug.CREDENTIAL_DATA, credential)
+    write_tar(backup / debug.DEVICE_DATA, device_data)
+    metadata = {'package': device.package, 'serial': device.serial, 'ime': device.package + '/.KeyboardService',
+                'permissions': ['android.permission.RECORD_AUDIO'],
+                'sha256': {p.name: debug.digest(p) for p in backup.iterdir()}}
+    (backup / 'metadata.json').write_text(json.dumps(metadata))
+    return backup
+
+
+OLD_GENERATION = './files/direct_boot_files/generation-00000000-0000-0000-0000-000000000000'
+NEW_GENERATION = 'generation-11111111-1111-1111-1111-111111111111'
+
+
+def rebuild_snapshot(app):
+    """What DirectBootKeyboardConfig.refresh does after a start: publish a new generation, delete the rest."""
+    root = app.de + '/files/direct_boot_files/'
+    for path in [path for path in app.files if path.startswith(root)]:
+        del app.files[path]
+    app.files[root + NEW_GENERATION + '/settings.json'] = b'{}'
+    app.files[root + 'current'] = NEW_GENERATION.encode()
 
 
 class DebugDeviceTest(unittest.TestCase):
@@ -134,6 +225,176 @@ class DebugDeviceTest(unittest.TestCase):
             (backup / 'credential-data.tar').write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'checksum'):
                 device.validate_backup(backup)
+
+    def test_restore_survives_a_direct_boot_generation_change_and_restores_the_rest(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        def start_app(app):
+            app.pid = '4242'
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>',
+                                                   './cache/tmp': b'regenerable',
+                                                   './no_backup/clicks_button_binding_installation': b'old-installation'},
+                                  {'./files/direct_boot_files/current': OLD_GENERATION.rsplit('/', 1)[1].encode(),
+                                   OLD_GENERATION + '/settings.json': b'{"old": 1}',
+                                   OLD_GENERATION + '/files/ctrl_key_mappings.json': b'{}',
+                                   './shared_prefs/direct_boot_keyboard_config.xml': b'<map/>',
+                                   './shared_prefs/de_user_choice.xml': b'<map/>'})
+            app = FakeApp(self, device, on_restored=start_app, on_selected=rebuild_snapshot)
+            with redirect_stdout(io.StringIO()) as stdout:
+                app.restore(backup)
+        self.assertIn('Direct Boot keyboard snapshot rebuilt.', stdout.getvalue())
+        self.assertEqual(b'<map/>', app.files['/data/data/rocks.pkb.plektra.nightly/shared_prefs/plektra_prefs.xml'])
+        self.assertIn(app.de + '/shared_prefs/de_user_choice.xml', app.files)
+        self.assertFalse(any('generation-0000' in path or 'direct_boot_keyboard_config' in path or '/cache/' in path
+                             or path.endswith('/clicks_button_binding_installation')
+                             for path in app.files))
+        first_check = next(i for i, args in enumerate(app.calls) if is_pidof(args))
+        self.assertIn(('am', 'force-stop', device.package), app.calls[first_check:])
+        self.assertIn(('pm', 'grant', device.package, 'android.permission.RECORD_AUDIO'), app.calls)
+        self.assertEqual(device.package + '/.KeyboardService', app.selected)
+
+    def test_in_place_restore_invalidates_existing_clicks_pending_marker_and_keeps_choice(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        key = debug.CLICKS_INSTALLATION_KEY
+        prefs = (b'<map><string name="clicks_red_button_binding_choice">alt_alt</string>'
+                 b'<string name="clicks_red_button_binding_output">04</string>'
+                 b'<string name="clicks_red_button_binding_pending_output">old-id:04</string></map>')
+        app = FakeApp(self, device, on_selected=rebuild_snapshot)
+        app.pid = '1234'
+        app.files[app.absolute(key)] = b'old-id'
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./' + key: b'old-id', './shared_prefs/plektra_prefs.xml': prefs}, {})
+            app.restore(backup)
+        self.assertNotIn(app.absolute(key), app.files)
+        self.assertEqual(prefs, app.files[app.absolute('shared_prefs/plektra_prefs.xml')])
+
+    def test_restore_keeps_old_snapshot_without_claiming_a_rebuild(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        app = FakeApp(self, device)
+        generation = OLD_GENERATION.rsplit('/', 1)[1].encode()
+        pointer = app.de + '/files/direct_boot_files/current'
+        app.files[pointer] = generation
+        app.files[app.de + OLD_GENERATION.removeprefix('.') + '/settings.json'] = b'{"hardware_only_mode":true}'
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            with redirect_stdout(io.StringIO()) as stdout, patch.object(debug.sys, 'stderr', io.StringIO()) as stderr:
+                app.restore(backup)
+        self.assertEqual(generation, app.files[pointer])
+        self.assertNotIn('Direct Boot keyboard snapshot rebuilt.', stdout.getvalue())
+        self.assertIn('no new Direct Boot keyboard snapshot was verified', stderr.getvalue())
+
+    def test_missing_user_file_is_named_and_permissions_and_ime_are_still_restored(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        def lose_settings(app):
+            del app.files['/data/data/rocks.pkb.plektra.nightly/shared_prefs/plektra_prefs.xml']
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            app = FakeApp(self, device, on_restored=lose_settings)
+            with self.assertRaisesRegex(RuntimeError, 'missing: credential-data.tar ./shared_prefs/plektra_prefs.xml'):
+                app.restore(backup)
+        self.assertIn(('pm', 'grant', device.package, 'android.permission.RECORD_AUDIO'), app.calls)
+        self.assertEqual(device.package + '/.KeyboardService', app.selected)
+
+    def test_changed_user_file_is_a_checksum_failure(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        def overwrite(app):
+            app.files[app.de + '/files/user.json'] = b'changed'
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {}, {'./files/user.json': b'original'})
+            with self.assertRaisesRegex(RuntimeError, 'checksum mismatch: device-data.tar'):
+                FakeApp(self, device, on_restored=overwrite).restore(backup)
+
+    def test_an_app_that_keeps_starting_fails_the_restore(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        app = FakeApp(self, device)
+        original = app.shell
+        def shell(*args, **kwargs):
+            if is_pidof(args):
+                app.pid = '7'
+            return original(*args, **kwargs)
+        app.shell = shell
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            with self.assertRaisesRegex(RuntimeError, 'kept starting'):
+                app.restore(backup)
+        self.assertEqual(device.package + '/.KeyboardService', app.selected)
+
+    def test_process_check_transport_error_is_reported_after_restore_cleanup(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        app = FakeApp(self, device, on_restored=lambda app: setattr(app, 'pid', '4242'))
+        original = app.shell
+
+        def shell(*args, **kwargs):
+            if is_pidof(args):
+                raise RuntimeError('ADB operation failed: shell')
+            return original(*args, **kwargs)
+
+        app.shell = shell
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            with self.assertRaisesRegex(RuntimeError, 'ADB operation failed: shell'):
+                app.restore(backup)
+        self.assertIn(('pm', 'grant', device.package, 'android.permission.RECORD_AUDIO'), app.calls)
+        self.assertEqual(device.package + '/.KeyboardService', app.selected)
+
+    def test_every_recoverable_data_failure_still_restores_permissions_and_backup_ime(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        failures = [RuntimeError('data'), debug.subprocess.TimeoutExpired(['adb'], 180), OSError('disk'),
+                    debug.tarfile.TarError('archive')]
+        for failure in failures:
+            with self.subTest(type(failure).__name__), tempfile.TemporaryDirectory() as folder:
+                backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+                app = FakeApp(self, device)
+                with patch.object(device, 'restore_data', side_effect=failure):
+                    with self.assertRaises(type(failure)) as raised:
+                        app.restore(backup)
+                self.assertIs(failure, raised.exception)
+                self.assertIn(('pm', 'grant', device.package, 'android.permission.RECORD_AUDIO'), app.calls)
+                self.assertEqual(device.package + '/.KeyboardService', app.selected)
+
+    def test_failed_grant_neither_blocks_the_ime_nor_hides_the_data_failure(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        app = FakeApp(self, device)
+        original = app.shell
+        def shell(*args, **kwargs):
+            if args[:2] == ('pm', 'grant'):
+                raise RuntimeError('ADB operation failed: shell')
+            return original(*args, **kwargs)
+        app.shell = shell
+        data_failure = OSError('disk')
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            stderr = io.StringIO()
+            with patch.object(device, 'restore_data', side_effect=data_failure), patch.object(debug.sys, 'stderr', stderr):
+                with self.assertRaises(OSError) as raised:
+                    app.restore(backup)
+        self.assertIs(data_failure, raised.exception)
+        self.assertEqual(device.package + '/.KeyboardService', app.selected)
+        self.assertIn('Not restored: runtime permission android.permission.RECORD_AUDIO', stderr.getvalue())
+
+    def test_failed_finishing_step_after_good_data_is_reported_as_failure(self):
+        device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')
+        app = FakeApp(self, device)
+        original = app.shell
+        def shell(*args, **kwargs):
+            if args[:2] == ('ime', 'set'):
+                raise RuntimeError('ADB operation failed: shell')
+            return original(*args, **kwargs)
+        app.shell = shell
+        with tempfile.TemporaryDirectory() as folder:
+            backup = write_backup(device, folder, {'./shared_prefs/plektra_prefs.xml': b'<map/>'}, {})
+            with patch.object(debug.sys, 'stderr', io.StringIO()):
+                with self.assertRaisesRegex(RuntimeError, 'finishing step'):
+                    app.restore(backup)
+        self.assertIn(('pm', 'grant', device.package, 'android.permission.RECORD_AUDIO'), app.calls)
+
+    def test_backup_never_archives_regenerable_data(self):
+        self.assertIn('--exclude=./files/direct_boot_files', debug.tar_excludes(debug.DEVICE_DATA))
+        self.assertIn('--exclude=./no_backup/clicks_button_binding_installation', debug.tar_excludes(debug.CREDENTIAL_DATA))
+        self.assertTrue(debug.regenerable(debug.CREDENTIAL_DATA, './no_backup/clicks_button_binding_installation'))
+        self.assertTrue(debug.regenerable(debug.DEVICE_DATA, './files/direct_boot_files/current'))
+        self.assertFalse(debug.regenerable(debug.DEVICE_DATA, './files/direct_boot_files_user.json'))
+        self.assertFalse(debug.regenerable(debug.CREDENTIAL_DATA, './files/direct_boot_files/current'))
 
     def test_invalid_apk_never_backs_up_or_uninstalls(self):
         device = debug.Device('synthetic-device', 'rocks.pkb.plektra.nightly')

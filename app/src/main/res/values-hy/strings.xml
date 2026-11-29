@@ -225,6 +225,7 @@
     <string name="nav_mode_keycode">Կոդ</string>
     <string name="nav_mode_action">Գործողություն</string>
     <string name="nav_mode_none">Չկա</string>
+    <string name="nav_mode_command">Հրաման</string>
     <string name="nav_mode_use_default">Օգտագործել լռելյայնը՝ %1$s</string>
     <string name="nav_mode_save">Պահպանել</string>
     <string name="nav_mode_cancel">Չեղարկել</string>
@@ -712,7 +713,6 @@
     <string name="quick_launcher_no_results">«%1$s»-ի համար արդյունքներ չկան</string>
     <string name="quick_launcher_enter_hint">Enter</string>
     <string name="nav_mode_guide_title">Nav Mode ուղեցույց</string>
-    <string name="nav_mode_guide_description">Ինչպես են Ctrl-ը, նշանակումները, հավելվածների դյուրանցումները և դասավորության հուշումները աշխատում միասին։</string>
     <string name="nav_mode_guide_text">Nav Mode-ը տառային ստեղները վերածում է նավիգացիայի և դյուրանցումների ստեղների։ Արդյունքը կարող է տարբերվել ըստ հավելվածի, քանի որ որոշ հավելվածներ հասկանում են Android խմբագրիչի գործողությունները, իսկ մյուսները արձագանքում են միայն իրական Ctrl դյուրանցումներին։
 
 Նավիգացիա պահված Ctrl-ով
@@ -810,7 +810,7 @@ Nav Mode-ը օգտագործում է ստեղնի ֆիզիկական դիրքը
     <string name="debug_recorder_share">Կիսվել</string>
     <string name="debug_recorder_share_chooser">Կիսվել debug հաշվետվությամբ</string>
     <string name="debug_recorder_copied">Debug հաշվետվությունը պատճենվեց (%1$d իրադարձություն)</string>
-    <string name="debug_recorder_status">Գրանցիչ՝ %1$s · Իրադարձություններ՝ %2$d</string>
+    <string name="debug_recorder_status">Գրանցիչ՝ %1$s, Իրադարձություններ՝ %2$d</string>
     <string name="debug_recorder_status_recording">գրանցում</string>
     <string name="debug_recorder_status_stopped">կանգնեցված</string>
     <string name="debug_recorder_started_at">Սկսվել է՝ </string>
@@ -879,6 +879,8 @@ Nav Mode-ը օգտագործում է ստեղնի ֆիզիկական դիրքը
     <string name="dynamic_variation_slot_count_description">Փորձել ցույց տալ %1$d դինամիկ տարր կարգավիճակի գոտու կոճակների միջև։</string>
     <string name="dynamic_variation_resize_to_content_title">Փոխել դինամիկ տարբերակների չափը</string>
     <string name="dynamic_variation_resize_to_content_description">Միացված լինելու դեպքում դինամիկ տարրերը լրացնում են հասանելի շարքը՝ ըստ ցուցադրվող քանակի։ Անջատված լինելու դեպքում դրանք պահում են սահիկի տեղամասի չափը և մնում ձախից հավասարեցված։</string>
+    <string name="shared_row_variations_first_title">Տարբերակները՝ առաջարկներից առաջ</string>
+    <string name="shared_row_variations_first_description">Ցուցադրում է վերջին տառի տարբերակները բառերի առաջարկների փոխարեն, քանի դեռ դրանք կան։ Անջատված՝ տարբերակները հայտնվում են միայն առաջարկների բացակայության դեպքում։</string>
     <string name="keyboard_theme_tab_colors">Գույներ</string>
     <string name="keyboard_theme_tab_keys">Ստեղներ</string>
 
@@ -1159,4 +1161,44 @@ Nav Mode-ը օգտագործում է ստեղնի ֆիզիկական դիրքը
     <string name="software_keyboard_key_hints_title">Ցույց տալ լրացուցիչ նշագրերը</string>
     <string name="software_keyboard_key_hints_description">Ստեղների վերին աջ անկյունում ցույց է տալիս երկար սեղմման այլընտրանքը, իսկ ներքևի ձախում՝ Alt կամ SYM նիշը։</string>
     <string name="kw_on_screen_key_hints">ստեղների հուշումներ, անկյունային նշագրեր, երկար սեղմում, Alt, SYM, լրացուցիչ նիշեր</string>
+    <string name="auto_space_after_suggestion_title">Բացատ առաջարկներից հետո</string>
+    <string name="auto_space_after_suggestion_description">Առաջարկված բառն ընդունելուց հետո ավտոմատ կերպով ավելացնել բացատ։</string>
+    <string name="kw_text_input_auto_space_after_suggestion">առաջարկ, առաջարկներ, բացատ, բառ, ստորակետ, կետադրություն</string>
+    <string name="auto_correct_section_suggestions">Առաջարկներ</string>
+    <string name="auto_correct_starter_words_title">Սկզբնական բառեր</string>
+    <string name="auto_correct_starter_words_description">Առաջարկել հաճախակի բառեր դատարկ դաշտում և նախադասությունից հետո։ Առանց անհատականացման՝ միայն բառարանից։</string>
+    <string name="auto_correct_keyboard_bar_link_description">Ընտրեք, թե որտեղ են առաջարկները հայտնվում ստեղնաշարի գոտում։</string>
+    <string name="kw_auto_correction_starter_words">սկզբնական բառեր, դատարկ դաշտ, նոր նախադասություն, առաջին բառ, հաճախակի բառեր, բառարան, առաջարկներ</string>
+    <string name="clicks_button_binding_reading">Ընթացիկ նշանակումը կարդացվում է ստեղնաշարից…</string>
+    <string name="clicks_button_binding_last_known">Վերջին հայտնի նշանակումը․ ստեղնաշարը միացված չէ։</string>
+    <string name="app_appearance_settings_fullscreen_title">Կարգավորումներ ամբողջ էկրանով</string>
+    <string name="app_appearance_settings_fullscreen_description">Կարգավորումներում թաքցնում է կարգավիճակի գոտին։ Էջի վերնագիրը և գործողություններն օգտագործում են վերին տողը։ Վերին եզրից ներքև սահեցրեք՝ կարգավիճակի գոտին կարճ ցուցադրելու համար։</string>
+    <string name="kw_app_appearance_settings_fullscreen">ամբողջ էկրան, կարգավիճակի գոտի, թաքցնել, վերնագիր, վերին տող, խցիկի անցք</string>
+    <string name="settings_search_close">Փակել որոնումը</string>
+    <string name="keyboard_backlight_section_title">Ստեղնաշարի լուսավորություն</string>
+    <string name="keyboard_backlight_follows_display_title">Լուսավորությունը հետևում է էկրանին</string>
+    <string name="keyboard_backlight_follows_display_description">Ստեղնաշարի լույսը վառ է պահում մինչև էկրանի անջատումը և նորից վառում էկրանի հետ։ Օգտագործում է սարքի կարգավորումը. Plektra-ն դրա համար ֆոնում չի աշխատում։</string>
+    <string name="keyboard_backlight_state_reading">Սարքի կարգավորումը կարդացվում է…</string>
+    <string name="keyboard_backlight_state_unknown">Ընթացիկ վիճակն անհայտ է</string>
+    <string name="keyboard_backlight_state_on">Միացված է. լույսը վառ է մինչև էկրանի անջատումը</string>
+    <string name="keyboard_backlight_state_off_timeout">Անջատված է. լույսը մարում է %1$s վ հետո</string>
+    <string name="keyboard_backlight_state_off_light_disabled">Անջատված է. ստեղնաշարի լույսն անջատված է</string>
+    <string name="keyboard_backlight_read_at">%1$s (կարդացվել է %2$s-ին)</string>
+    <string name="keyboard_backlight_last_read">%1$s (վերջին ընթերցումը՝ %2$s. կարող է փոխված լինել)</string>
+    <string name="keyboard_backlight_shizuku_not_running">Գործարկեք Shizuku-ն՝ այս կարգավորումը կարդալու և փոխելու համար։</string>
+    <string name="keyboard_backlight_shizuku_not_authorized">Թույլատրեք Plektra-ն Shizuku-ում՝ այս կարգավորումը կարդալու և փոխելու համար։</string>
+    <string name="keyboard_backlight_shizuku_allow">Թույլատրել Shizuku-ում</string>
+    <string name="keyboard_backlight_check_again">Նորից ստուգել</string>
+    <string name="keyboard_backlight_open_system_settings">Համակարգի լուսավորության կարգավորումներ</string>
+    <string name="keyboard_backlight_system_settings_unavailable">Համակարգի լուսավորության կարգավորումները հասանելի չեն։</string>
+    <string name="keyboard_backlight_firmware_changed">Համակարգը թարմացվել է։ Plektra-ն այս կարգավորումը փոխում է միայն ստուգված որոնվածի վրա։ Անջատելու համար ընտրեք ժամանակ համակարգի լուսավորության կարգավորումներում։</string>
+    <string name="keyboard_backlight_restore_timeout">Անջատելիս վերականգնվում է նախորդ ժամանակը՝ %1$s վ։</string>
+    <string name="keyboard_backlight_restore_light_off">Անջատելիս ստեղնաշարի լույսը նորից անջատվում է, ինչպես նախկինում։</string>
+    <string name="keyboard_backlight_outcome_no_original">Plektra-ն վերականգնելու նախորդ ժամանակ չունի։ Ընտրեք այն համակարգի լուսավորության կարգավորումներում։</string>
+    <string name="keyboard_backlight_outcome_unrestorable">Ընթացիկ ժամանակը հետագայում հնարավոր չէր լինի ճշգրիտ վերականգնել, ուստի ոչինչ չի փոխվել։</string>
+    <string name="keyboard_backlight_outcome_service_unverified">Արտադրողի լուսավորության ծառայությունը չի համապատասխանում ստուգված տարբերակին, ուստի ոչինչ չի փոխվել։</string>
+    <string name="keyboard_backlight_outcome_read_failed">Լուսավորության կարգավորումը հնարավոր չեղավ կարդալ, ուստի ոչինչ չի փոխվել։</string>
+    <string name="keyboard_backlight_outcome_record_failed">Պահպանված ժամանակը հնարավոր չեղավ թարմացնել։</string>
+    <string name="keyboard_backlight_outcome_write_failed">Սարքը չընդունեց փոփոխությունը։</string>
+    <string name="keyboard_backlight_outcome_uncertain">Փոփոխությունը հնարավոր չեղավ հաստատել, և այն դեռ կարող է ուժի մեջ մտնել։ Նախորդ ժամանակը պահպանված է։ Հաջորդ փոփոխությունից առաջ վերագործարկեք հեռախոսը։</string>
 </resources>

@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -24,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardTab
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -202,6 +201,13 @@ fun ClicksPowerKeyboardSettingsScreen(
             manualChargingUntil = controllerState.manualChargingUntil
             powerState = controllerState.keyboard
             gattClient = ClicksPowerKeyboardController.activeClient()
+            // The controller publishes after it stored a selection or marked it as applied.
+            desiredRedButtonBinding =
+                SettingsManager.getClicksDesiredButtonBinding(context, ClicksButtonBindingTarget.RED)
+            desiredKeyboardButtonBinding =
+                SettingsManager.getClicksDesiredButtonBinding(context, ClicksButtonBindingTarget.KEYBOARD)
+            desiredMicrophoneButtonBinding =
+                SettingsManager.getClicksDesiredButtonBinding(context, ClicksButtonBindingTarget.MICROPHONE)
         }
         onDispose { observation.close() }
     }
@@ -210,6 +216,8 @@ fun ClicksPowerKeyboardSettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 launcherInterceptionEnabled = isClicksLauncherInterceptionEnabled(context)
+                // Assignments may have changed in the Clicks app; show what the keyboard holds now.
+                ClicksPowerKeyboardController.activeClient()?.refresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -310,22 +318,15 @@ fun ClicksPowerKeyboardSettingsScreen(
             inProgress = buttonBindingsInProgress,
             resultMessage = buttonBindingResult,
             onBack = { mappingPage = null },
-            onOpenLauncherInterceptionSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            },
+            onOpenLauncherInterceptionSettings = { AccessibilitySettingsLauncher.open(context) },
             onRedSelected = { choiceId, mode, firmwareOutput, plektraFunction ->
                 clicksButtonMode = mode
                 SettingsManager.setClicksButtonMode(context, mode)
                 plektraFunction?.let { applyClicksBindingPlektraFunction(context, it) }
-                val binding = ClicksDesiredButtonBinding(choiceId, firmwareOutput)
-                desiredRedButtonBinding = binding
                 requestButtonBinding(
                     CLICKS_BINDING_RED,
                     ClicksButtonBindingTarget.RED,
-                    binding
+                    ClicksDesiredButtonBinding(choiceId, firmwareOutput)
                 )
             },
             onLauncherSelected = { mode ->
@@ -337,24 +338,20 @@ fun ClicksPowerKeyboardSettingsScreen(
                 clicksAltButtonMode = mode
                 SettingsManager.setClicksAltButtonMode(context, mode)
                 plektraFunction?.let { applyClicksBindingPlektraFunction(context, it) }
-                val binding = ClicksDesiredButtonBinding(choiceId, firmwareOutput)
-                desiredKeyboardButtonBinding = binding
                 requestButtonBinding(
                     CLICKS_BINDING_ALT,
                     ClicksButtonBindingTarget.KEYBOARD,
-                    binding
+                    ClicksDesiredButtonBinding(choiceId, firmwareOutput)
                 )
             },
             onMicrophoneSelected = { choiceId, mode, bytes, plektraFunction ->
                 clicksMicrophoneButtonMode = mode
                 SettingsManager.setClicksMicrophoneButtonMode(context, mode)
                 plektraFunction?.let { applyClicksBindingPlektraFunction(context, it) }
-                val binding = ClicksDesiredButtonBinding(choiceId, bytes)
-                desiredMicrophoneButtonBinding = binding
                 requestButtonBinding(
                     CLICKS_BINDING_MICROPHONE,
                     ClicksButtonBindingTarget.MICROPHONE,
-                    binding
+                    ClicksDesiredButtonBinding(choiceId, bytes)
                 )
             }
         )
@@ -378,7 +375,7 @@ fun ClicksPowerKeyboardSettingsScreen(
         onBack = onBack,
         scrollState = mainScrollState
     ) {
-        StubSection(stringResource(R.string.clicks_section_device))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_device))
         ClicksDeviceInfoRow(
             icon = Icons.Filled.Bluetooth,
             title = stringResource(R.string.clicks_device_status_title),
@@ -464,7 +461,7 @@ fun ClicksPowerKeyboardSettingsScreen(
             onClick = { openClicksFirmwareUpdates(context) }
         )
 
-        StubSection(stringResource(R.string.clicks_section_keyboard_behavior))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_keyboard_behavior))
         ClicksDeviceInfoRow(
             icon = Icons.Filled.CheckCircle,
             title = stringResource(R.string.clicks_recommended_settings_title),
@@ -490,7 +487,8 @@ fun ClicksPowerKeyboardSettingsScreen(
                         clicksMicrophoneButtonMode = SettingsManager.ClicksPowerButtonMode.NATIVE
                         desiredRedButtonBinding = ClicksDesiredButtonBinding(
                             choiceId = "red_quick_launcher",
-                            firmwareOutput = ClicksPowerKeyboardProtocol.nativeRemapOutput()
+                            firmwareOutput = ClicksPowerKeyboardProtocol.nativeRemapOutput(),
+                            pending = false
                         ).also {
                             SettingsManager.setClicksDesiredButtonBinding(
                                 context,
@@ -500,7 +498,8 @@ fun ClicksPowerKeyboardSettingsScreen(
                         }
                         desiredKeyboardButtonBinding = ClicksDesiredButtonBinding(
                             choiceId = "alt_native",
-                            firmwareOutput = ClicksPowerKeyboardProtocol.nativeRemapOutput()
+                            firmwareOutput = ClicksPowerKeyboardProtocol.nativeRemapOutput(),
+                            pending = false
                         ).also {
                             SettingsManager.setClicksDesiredButtonBinding(
                                 context,
@@ -510,7 +509,8 @@ fun ClicksPowerKeyboardSettingsScreen(
                         }
                         desiredMicrophoneButtonBinding = ClicksDesiredButtonBinding(
                             choiceId = "microphone_dictation",
-                            firmwareOutput = ClicksPowerKeyboardProtocol.dictationRemapOutput()
+                            firmwareOutput = ClicksPowerKeyboardProtocol.dictationRemapOutput(),
+                            pending = false
                         ).also {
                             SettingsManager.setClicksDesiredButtonBinding(
                                 context,
@@ -589,7 +589,7 @@ fun ClicksPowerKeyboardSettingsScreen(
             infoText = stringResource(R.string.clicks_cursor_mode_help)
         )
 
-        StubSection(stringResource(R.string.clicks_section_key_mappings))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_key_mappings))
         ClicksDeviceInfoRow(
             icon = Icons.Filled.Edit,
             title = stringResource(R.string.clicks_button_bindings_title),
@@ -621,7 +621,7 @@ fun ClicksPowerKeyboardSettingsScreen(
             description = stringResource(R.string.clicks_all_key_mappings_description)
         )
 
-        StubSection(stringResource(R.string.clicks_section_backlight_power))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_backlight_power))
         ClicksSettingsSwitchRow(
             title = stringResource(R.string.clicks_backlight_title),
             linkId = "clicks.backlight",
@@ -663,7 +663,7 @@ fun ClicksPowerKeyboardSettingsScreen(
             onSelected = { gattClient?.setIdleTimeout(it * 60) }
         )
 
-        StubSection(stringResource(R.string.clicks_section_wireless_charging))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_wireless_charging))
         ClicksSettingsSwitchRow(
             title = stringResource(R.string.clicks_charging_automation_title),
             linkId = "clicks.charging_automation",
@@ -794,7 +794,7 @@ fun ClicksPowerKeyboardSettingsScreen(
             infoText = stringResource(R.string.clicks_charging_connection_boundary_description),
             onCheckedChange = { ClicksPowerKeyboardController.setManualChargingOverride(it) }
         )
-        StubSection(stringResource(R.string.clicks_section_automation))
+        SettingsSectionDivider(stringResource(R.string.clicks_section_automation))
         ClicksSettingsSwitchRow(
             title = stringResource(R.string.clicks_show_keyboard_only_with_text_focus_title),
             linkId = "clicks.show_keyboard_only_with_text_focus",
@@ -869,7 +869,7 @@ private fun ClicksButtonMappingsScreen(
     val plektraShortcutCategory = stringResource(R.string.clicks_binding_category_plektra_shortcut)
     val keyCategory = stringResource(R.string.clicks_binding_category_key)
     val shortcutCategory = stringResource(R.string.clicks_binding_category_shortcut)
-    fun groupedLabel(category: String, action: String) = "$category · $action"
+    fun groupedLabel(category: String, action: String) = "$category: $action"
 
     val redNative = ClicksButtonBindingChoice(
         id = "red_native",
@@ -956,10 +956,18 @@ private fun ClicksButtonMappingsScreen(
         redSym
     ) + redShortcutChoices
     val desiredRedSelection = ClicksButtonBindingCatalog.desiredSelection(
-        desiredRedButtonBinding,
+        ClicksButtonBindingSyncPolicy.displayedBinding(
+            state,
+            ClicksButtonBindingTarget.RED,
+            desiredRedButtonBinding
+        ),
         redChoices
     )
-    val redDirectSelection = ClicksButtonBindingCatalog.directActionSelection(redButtonMode, redChoices)
+    val redDirectSelection = ClicksButtonBindingCatalog.directActionSelection(
+        redButtonMode,
+        redChoices,
+        ClicksButtonBindingSyncPolicy.currentOutput(state, ClicksButtonBindingTarget.RED)
+    )
     val redSelected = desiredRedSelection ?: redDirectSelection ?: if (state.tabRemap != null) {
         ClicksButtonBindingCatalog.firmwareSelection(state.tabRemap, redChoices)
             ?.takeUnless { choice ->
@@ -1021,8 +1029,7 @@ private fun ClicksButtonMappingsScreen(
     fun firmwareChoices(
         bindingId: String,
         nativeAction: String,
-        nativeDescription: String,
-        includeAlt: Boolean
+        nativeDescription: String
     ): List<ClicksButtonBindingChoice> = buildList {
         add(
             ClicksButtonBindingChoice(
@@ -1061,17 +1068,15 @@ private fun ClicksButtonMappingsScreen(
                 )
             )
         }
-        if (includeAlt) {
-            add(
-                ClicksButtonBindingChoice(
-                    id = "${bindingId}_alt",
-                    label = groupedLabel(keyCategory, stringResource(R.string.clicks_button_mode_alt)),
-                    description = stringResource(R.string.clicks_binding_alt_output_description),
-                    softwareMode = SettingsManager.ClicksPowerButtonMode.NATIVE,
-                    firmwareOutput = altOutput
-                )
+        add(
+            ClicksButtonBindingChoice(
+                id = "${bindingId}_alt",
+                label = groupedLabel(keyCategory, stringResource(R.string.clicks_button_mode_alt)),
+                description = stringResource(R.string.clicks_binding_alt_output_description),
+                softwareMode = SettingsManager.ClicksPowerButtonMode.NATIVE,
+                firmwareOutput = altOutput
             )
-        }
+        )
         shortcutOutputs.forEach { (label, bytes) ->
             add(
                 ClicksButtonBindingChoice(
@@ -1088,8 +1093,7 @@ private fun ClicksButtonMappingsScreen(
     val altFirmwareChoices = firmwareChoices(
         bindingId = CLICKS_BINDING_ALT,
         nativeAction = stringResource(R.string.clicks_alt_native_action),
-        nativeDescription = stringResource(R.string.clicks_alt_native_description),
-        includeAlt = false
+        nativeDescription = stringResource(R.string.clicks_alt_native_description)
     )
     val altDirectChoices = listOf(
         SettingsManager.ClicksPowerButtonMode.QUICK_LAUNCHER,
@@ -1109,8 +1113,7 @@ private fun ClicksButtonMappingsScreen(
     val microphoneFirmwareChoices = firmwareChoices(
         bindingId = CLICKS_BINDING_MICROPHONE,
         nativeAction = stringResource(R.string.clicks_microphone_native_action),
-        nativeDescription = stringResource(R.string.clicks_microphone_native_description),
-        includeAlt = true
+        nativeDescription = stringResource(R.string.clicks_microphone_native_description)
     )
     val microphoneEmojiChoice = ClicksButtonBindingChoice(
         id = "microphone_toggle_emoji_picker",
@@ -1146,40 +1149,48 @@ private fun ClicksButtonMappingsScreen(
         return custom to (choices + custom)
     }
     val desiredAltSelection = ClicksButtonBindingCatalog.desiredSelection(
-        desiredKeyboardButtonBinding,
+        ClicksButtonBindingSyncPolicy.displayedBinding(
+            state,
+            ClicksButtonBindingTarget.KEYBOARD,
+            desiredKeyboardButtonBinding
+        ),
         altChoices
     )
     val (altSelected, displayedAltChoices) = desiredAltSelection
         ?.let { it to altChoices }
-        ?: ClicksButtonBindingCatalog.directActionSelection(altButtonMode, altChoices)
+        ?: ClicksButtonBindingCatalog.directActionSelection(
+            altButtonMode,
+            altChoices,
+            ClicksButtonBindingSyncPolicy.currentOutput(state, ClicksButtonBindingTarget.KEYBOARD)
+        )
             ?.let { it to altChoices }
         ?: selectedFirmwareChoice(
             CLICKS_BINDING_ALT,
-            state.altRemap?.takeUnless { it.contentEquals(altOutput) },
+            state.altRemap,
             altChoices
         )
     val desiredMicrophoneSelection = ClicksButtonBindingCatalog.desiredSelection(
-        desiredMicrophoneButtonBinding,
+        ClicksButtonBindingSyncPolicy.displayedBinding(
+            state,
+            ClicksButtonBindingTarget.MICROPHONE,
+            desiredMicrophoneButtonBinding
+        ),
         microphoneChoices
     )
     val (microphoneSelected, displayedMicrophoneChoices) = desiredMicrophoneSelection
         ?.let { it to microphoneChoices }
-        ?: ClicksButtonBindingCatalog.directActionSelection(microphoneButtonMode, microphoneChoices)
+        ?: ClicksButtonBindingCatalog.directActionSelection(
+            microphoneButtonMode,
+            microphoneChoices,
+            ClicksButtonBindingSyncPolicy.currentOutput(state, ClicksButtonBindingTarget.MICROPHONE)
+        )
             ?.let { it to microphoneChoices }
         ?: selectedFirmwareChoice(
             CLICKS_BINDING_MICROPHONE,
             state.geminiRemap,
             microphoneChoices
         )
-    val redBindingPending = desiredRedButtonBinding?.let {
-        !ClicksButtonBindingSyncPolicy.isConfirmed(state, ClicksButtonBindingTarget.RED, it.firmwareOutput)
-    } == true
-    val keyboardBindingPending = desiredKeyboardButtonBinding?.let {
-        !ClicksButtonBindingSyncPolicy.isConfirmed(state, ClicksButtonBindingTarget.KEYBOARD, it.firmwareOutput)
-    } == true
-    val microphoneBindingPending = desiredMicrophoneButtonBinding?.let {
-        !ClicksButtonBindingSyncPolicy.isConfirmed(state, ClicksButtonBindingTarget.MICROPHONE, it.firmwareOutput)
-    } == true
+    val firmwareReadState = ClicksButtonBindingSyncPolicy.readState(state)
 
     HardwareProfileScaffold(
         modifier = modifier,
@@ -1218,7 +1229,8 @@ private fun ClicksButtonMappingsScreen(
             choices = if (redSelected.id == "red_custom") redChoices + redSelected else redChoices,
             enabled = CLICKS_BINDING_RED !in inProgress,
             applying = CLICKS_BINDING_RED in inProgress,
-            pending = redBindingPending,
+            pending = desiredRedButtonBinding?.pending == true,
+            readState = firmwareReadState,
             onSelected = { choice ->
                 onRedSelected(
                     choice.id,
@@ -1236,11 +1248,12 @@ private fun ClicksButtonMappingsScreen(
             choices = displayedAltChoices,
             enabled = CLICKS_BINDING_ALT !in inProgress,
             applying = CLICKS_BINDING_ALT in inProgress,
-            pending = keyboardBindingPending,
+            pending = desiredKeyboardButtonBinding?.pending == true,
+            readState = firmwareReadState,
             onSelected = { choice ->
                 onAltSelected(
                     choice.id,
-                    requireNotNull(choice.softwareMode),
+                    choice.softwareMode ?: SettingsManager.ClicksPowerButtonMode.NATIVE,
                     requireNotNull(choice.firmwareOutput),
                     choice.plektraFunction
                 )
@@ -1254,7 +1267,8 @@ private fun ClicksButtonMappingsScreen(
             choices = displayedMicrophoneChoices,
             enabled = CLICKS_BINDING_MICROPHONE !in inProgress,
             applying = CLICKS_BINDING_MICROPHONE in inProgress,
-            pending = microphoneBindingPending,
+            pending = desiredMicrophoneButtonBinding?.pending == true,
+            readState = firmwareReadState,
             onSelected = { choice ->
                 onMicrophoneSelected(
                     choice.id,
@@ -1341,17 +1355,11 @@ private fun hasClicksBluetoothPermission(context: android.content.Context): Bool
         PackageManager.PERMISSION_GRANTED
 }
 
-private fun isClicksLauncherInterceptionEnabled(context: android.content.Context): Boolean {
+internal fun isClicksLauncherInterceptionEnabled(context: android.content.Context): Boolean {
     if (!BuildConfig.ENABLE_ACCESSIBILITY_SERVICE) return false
-    val expected = ComponentName(context, ClicksLauncherButtonAccessibilityService::class.java)
-    val manager = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE)
-        as? AccessibilityManager ?: return false
-    return manager
-        .getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-        .any { info ->
-            val serviceInfo = info.resolveInfo?.serviceInfo ?: return@any false
-            ComponentName(serviceInfo.packageName, serviceInfo.name) == expected
-        }
+    return AccessibilitySettingsLauncher.isEnabled(
+        context, ComponentName(context, ClicksLauncherButtonAccessibilityService::class.java)
+    )
 }
 
 private fun openClicksFirmwareUpdates(context: android.content.Context) {
@@ -1377,31 +1385,8 @@ private fun ClicksDeviceInfoRow(
     description: String,
     onClick: (() -> Unit)? = null
 ) {
-    Surface(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .settingRow(linkId, onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    SettingsRow(title = title, description = description, icon = icon,
+        modifier = Modifier.settingRow(linkId, onClick))
 }
 
 private fun applyClicksRemaps(
@@ -1466,40 +1451,15 @@ private fun ClicksSettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     infoText: String? = null
 ) {
-    var showInfo by remember { mutableStateOf(false) }
-    if (showInfo && infoText != null) {
-        AlertDialog(
-            onDismissRequest = { showInfo = false },
-            text = { Text(infoText) },
-            confirmButton = {
-                TextButton(onClick = { showInfo = false }) { Text(stringResource(android.R.string.ok)) }
-            }
-        )
-    }
-    Surface(modifier = Modifier.settingRow(linkId).fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (infoText != null) {
-                IconButton(onClick = { showInfo = true }) {
-                    Icon(Icons.Filled.Info, contentDescription = null)
-                }
-            }
-            Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
-        }
-    }
+    SettingsToggleRow(
+        title = title,
+        description = description,
+        info = infoText,
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onCheckedChange,
+        linkId = linkId
+    )
 }
 
 @Composable
@@ -1509,25 +1469,12 @@ private fun ClicksValueRow(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Surface(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(
-                value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
-        }
-    }
+    SettingsRow(
+        title = title,
+        enabled = enabled,
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+        trailing = { SettingsValueText(value) }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1546,31 +1493,17 @@ private fun ClicksRemapDropdownRow(
                 current
             )
     } ?: presets.first()
-    ExposedDropdownMenuBox(
+    SettingsDropdownRow(
+        title = title,
+        value = selected.label,
+        options = presets.map { it.bytes to it.label },
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-    ) {
-        OutlinedTextField(
-            value = selected.label,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(title) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            presets.forEach { preset ->
-                DropdownMenuItem(
-                    text = { Text(preset.label) },
-                    onClick = {
-                        expanded = false
-                        onSelected(preset.bytes)
-                    }
-                )
-            }
+        onSelected = { bytes ->
+            expanded = false
+            onSelected(bytes)
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1585,32 +1518,19 @@ private fun ClicksIntDropdownRow(
     onSelected: (Int) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
+    SettingsDropdownRow(
+        title = title,
+        value = selected?.let { label(it) } ?: "–",
+        options = options.map { it to label(it) },
         expanded = expanded,
-        onExpandedChange = { if (enabled) expanded = it },
-        modifier = Modifier.settingRow(linkId).fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-    ) {
-        OutlinedTextField(
-            value = selected?.let { label(it) } ?: "–",
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            label = { Text(title) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    onClick = {
-                        expanded = false
-                        onSelected(option)
-                    }
-                )
-            }
-        }
-    }
+        onExpandedChange = { expanded = it },
+        onSelected = { option ->
+            expanded = false
+            onSelected(option)
+        },
+        enabled = enabled,
+        linkId = linkId
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1624,9 +1544,15 @@ private fun ClicksButtonBindingRow(
     enabled: Boolean,
     applying: Boolean,
     pending: Boolean,
+    readState: ClicksButtonBindingReadState = ClicksButtonBindingReadState.UNKNOWN,
     onSelected: (ClicksButtonBindingChoice) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val readStateText = when (readState) {
+        ClicksButtonBindingReadState.READING -> stringResource(R.string.clicks_button_binding_reading)
+        ClicksButtonBindingReadState.LAST_KNOWN -> stringResource(R.string.clicks_button_binding_last_known)
+        ClicksButtonBindingReadState.UNKNOWN, ClicksButtonBindingReadState.CURRENT -> null
+    }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { if (enabled) expanded = it },
@@ -1647,15 +1573,13 @@ private fun ClicksButtonBindingRow(
                     text = if (pending) {
                         stringResource(R.string.clicks_button_binding_pending)
                     } else {
-                        hardwareDescription
+                        readStateText ?: hardwareDescription
                     },
-                    color = if (pending) {
+                    color = if (pending || readStateText != null) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    }
                 )
             },
             leadingIcon = {
@@ -1706,7 +1630,7 @@ private fun ClicksButtonBindingRow(
     }
 }
 
-private fun ClicksButtonBindingChoice.compactLabel(): String = label.substringAfter(" · ")
+private fun ClicksButtonBindingChoice.compactLabel(): String = label.substringAfter(": ")
 
 private fun ClicksButtonBindingChoice.bindingIcon(): ImageVector = when {
     id.endsWith("_native") -> Icons.Filled.Restore
@@ -1776,32 +1700,19 @@ private fun ClicksNumberRowInputModeRow(
     onSelected: (SettingsManager.ClicksNumberRowInputMode) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
+    SettingsDropdownRow(
+        title = stringResource(R.string.clicks_number_row_input_mode_title),
+        description = stringResource(R.string.clicks_number_row_input_mode_description),
+        value = clicksNumberRowInputModeLabel(selected),
+        options = SettingsManager.ClicksNumberRowInputMode.entries.map { it to clicksNumberRowInputModeLabel(it) },
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        modifier = Modifier.settingRow("clicks.number_row_input_mode").fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-    ) {
-        OutlinedTextField(
-            value = clicksNumberRowInputModeLabel(selected),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.clicks_number_row_input_mode_title)) },
-            supportingText = { Text(stringResource(R.string.clicks_number_row_input_mode_description)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            SettingsManager.ClicksNumberRowInputMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(clicksNumberRowInputModeLabel(mode)) },
-                    onClick = {
-                        expanded = false
-                        onSelected(mode)
-                    }
-                )
-            }
-        }
-    }
+        onSelected = { mode ->
+            expanded = false
+            onSelected(mode)
+        },
+        linkId = "clicks.number_row_input_mode"
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1811,32 +1722,19 @@ private fun ClicksOverlappingKeysModeRow(
     onSelected: (SettingsManager.ClicksOverlappingKeysMode) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
+    SettingsDropdownRow(
+        title = stringResource(R.string.clicks_release_order_title),
+        description = stringResource(R.string.clicks_release_order_description),
+        value = clicksOverlappingKeysModeLabel(selected),
+        options = SettingsManager.ClicksOverlappingKeysMode.entries.map { it to clicksOverlappingKeysModeLabel(it) },
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        modifier = Modifier.settingRow("clicks.release_order").fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-    ) {
-        OutlinedTextField(
-            value = clicksOverlappingKeysModeLabel(selected),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.clicks_release_order_title)) },
-            supportingText = { Text(stringResource(R.string.clicks_release_order_description)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            SettingsManager.ClicksOverlappingKeysMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(clicksOverlappingKeysModeLabel(mode)) },
-                    onClick = {
-                        expanded = false
-                        onSelected(mode)
-                    }
-                )
-            }
-        }
-    }
+        onSelected = { mode ->
+            expanded = false
+            onSelected(mode)
+        },
+        linkId = "clicks.release_order"
+    )
 }
 
 @Composable
@@ -1897,28 +1795,18 @@ private fun ClicksSliderRow(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit
 ) {
-    Column(modifier = Modifier.settingRow(linkId).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(valueLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
-        description?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = range,
-            steps = steps,
-            enabled = enabled
-        )
-    }
+    SettingsSliderRow(
+        title = title,
+        valueLabel = valueLabel,
+        description = description,
+        value = value.coerceIn(range.start, range.endInclusive),
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        valueRange = range,
+        steps = steps,
+        enabled = enabled,
+        linkId = linkId
+    )
 }
 
 @Composable
@@ -2094,7 +1982,7 @@ private fun ClicksNumberRemapDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.clicks_number_row_title)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            SettingsSectionScrollColumn(modifier = Modifier) {
                 Text("SYM + ${keyIndex + 1}", style = MaterialTheme.typography.titleMedium)
                 presets.forEach { preset ->
                     val isSelected = selected.bytes.contentEquals(preset.bytes)
@@ -2144,7 +2032,7 @@ fun DeviceSymLayerEditorStubScreen(
         description = stringResource(R.string.alt_key_editor_stub_description),
         onBack = onBack
     ) {
-        StubSection(stringResource(R.string.alt_key_editor_create_section))
+        SettingsSectionDivider(stringResource(R.string.alt_key_editor_create_section))
         PlannedSettingsRow(
             icon = Icons.Filled.Edit,
             title = stringResource(R.string.alt_key_editor_blank_profile_title),
@@ -2156,7 +2044,7 @@ fun DeviceSymLayerEditorStubScreen(
             description = stringResource(R.string.alt_key_editor_clone_profile_description)
         )
 
-        StubSection(stringResource(R.string.alt_key_editor_scope_section))
+        SettingsSectionDivider(stringResource(R.string.alt_key_editor_scope_section))
         PlannedSettingsRow(
             icon = Icons.Filled.Settings,
             title = stringResource(R.string.alt_key_editor_matching_title),
@@ -2187,35 +2075,7 @@ private fun HardwareProfileScaffold(
 
     Scaffold(
         topBar = {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars),
-                tonalElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.settings_back_content_description)
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .weight(1f)
-                    )
-                }
-            }
+            PlektraSettingsHeader(title = title, onBack = onBack)
         }
     ) { paddingValues ->
         Column(
@@ -2236,64 +2096,11 @@ private fun HardwareProfileScaffold(
 }
 
 @Composable
-private fun StubSection(title: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-    }
-}
-
-@Composable
 private fun PlannedSettingsRow(
     icon: ImageVector,
     title: String,
     description: String
 ) {
-    Surface(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            FeatureStatusIcon(FeatureStatus.Construction)
-        }
-    }
+    SettingsRow(title = title, description = description, icon = icon,
+        trailing = { FeatureStatusIcon(FeatureStatus.Construction) })
 }

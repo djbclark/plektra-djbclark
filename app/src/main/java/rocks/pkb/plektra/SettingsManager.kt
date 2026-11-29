@@ -16,6 +16,7 @@ import rocks.pkb.plektra.commands.CommandSurface
 import rocks.pkb.plektra.commands.PlektraCommandSource
 import rocks.pkb.plektra.core.Punctuation
 import rocks.pkb.plektra.data.layout.BundledLayoutAssets
+import rocks.pkb.plektra.data.layout.LayoutFileStore
 import rocks.pkb.plektra.inputmethod.DeviceSpecific
 import rocks.pkb.plektra.inputmethod.HardwareKeyRemapRegistry
 import rocks.pkb.plektra.inputmethod.ScreenTrackpadTerminalApps
@@ -31,6 +32,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.UUID
 import java.util.zip.ZipInputStream
 
 /**
@@ -62,6 +64,7 @@ object SettingsManager {
     private const val KEY_FRENCH_PUNCTUATION_SPACING = "french_punctuation_spacing"
     private const val KEY_FRENCH_PUNCTUATION_ONLY_FRENCH = "french_punctuation_only_french"
     private const val KEY_COMMA_SPACE = "comma_space"
+    private const val KEY_AUTO_SPACE_AFTER_SUGGESTION = "auto_space_after_suggestion"
     private const val KEY_AUTO_SPACE_PUNCTUATION = "auto_space_punctuation"
     private const val KEY_SPACE_AFTER_PUNCTUATION = "space_after_punctuation"
     private const val KEY_SMART_QUOTES = "smart_quotes"
@@ -80,6 +83,9 @@ object SettingsManager {
     private const val KEY_AUTO_CORRECT_ENABLED_LANGUAGES = "auto_correct_enabled_languages"
     private const val KEY_SUGGESTIONS_ENABLED = "suggestions_enabled"
     private const val KEY_SUGGESTIONS_BOLD = "suggestions_bold"
+    const val KEY_SUGGESTIONS_PERSONALIZATION_ENABLED = "suggestions_personalization_enabled"
+    const val KEY_SUGGESTION_STARTER_WORDS_ENABLED = "suggestion_starter_words_enabled"
+    const val KEY_SUGGESTIONS_ADD_WORD_BUTTON_ENABLED = "suggestions_add_word_button_enabled"
     private const val KEY_SNIPPETS_ENABLED = "snippets_enabled"
     private const val KEY_SNIPPETS_PREFIX = "snippets_prefix"
     private const val KEY_SNIPPETS = "snippets_v1"
@@ -138,6 +144,11 @@ object SettingsManager {
     private const val KEY_CLICKS_KEYBOARD_BUTTON_BINDING_OUTPUT = "clicks_keyboard_button_binding_output"
     private const val KEY_CLICKS_MICROPHONE_BUTTON_BINDING_CHOICE = "clicks_microphone_button_binding_choice"
     private const val KEY_CLICKS_MICROPHONE_BUTTON_BINDING_OUTPUT = "clicks_microphone_button_binding_output"
+    private const val KEY_CLICKS_RED_BUTTON_BINDING_PENDING_OUTPUT = "clicks_red_button_binding_pending_output"
+    private const val KEY_CLICKS_KEYBOARD_BUTTON_BINDING_PENDING_OUTPUT =
+        "clicks_keyboard_button_binding_pending_output"
+    private const val KEY_CLICKS_MICROPHONE_BUTTON_BINDING_PENDING_OUTPUT =
+        "clicks_microphone_button_binding_pending_output"
     private const val KEY_RESTORE_SYM_PAGE = "restore_sym_page" // SYM page to restore when returning from settings
     private const val KEY_PENDING_RESTORE_SYM_PAGE = "pending_restore_sym_page" // Temporary SYM page state saved when opening settings
     private const val KEY_SYM_PAGES_CONFIG = "sym_pages_config" // Order/enabled pages for SYM
@@ -210,6 +221,11 @@ object SettingsManager {
     private const val KEY_OVERLAPPING_KEYS_ENABLED = "overlapping_keys_enabled"
     private const val KEY_GLOBAL_VARIATION_LAYOUT_OVERRIDE = "global_variation_layout_override" // Optional layout id used for variation ordering across all layouts
     private const val KEY_APP_LANGUAGE_TAG = "app_language_tag" // BCP-47 language tag for app UI (null/blank = system)
+    const val KEY_APP_THEME_MODE = "app_theme_mode"
+    const val KEY_APP_DARK_SURFACE_STYLE = "app_dark_surface_style"
+    const val KEY_APP_DYNAMIC_COLOR = "app_dynamic_color"
+    const val KEY_APP_SETTINGS_FULLSCREEN = "app_settings_fullscreen"
+    const val KEY_APP_SETTINGS_STYLE = "app_settings_style"
     private const val KEY_APP_ENTER_BEHAVIOR_ENABLED = "app_enter_behavior_enabled"
     private const val KEY_APP_ENTER_BEHAVIOR_PRESET = "app_enter_behavior_preset"
     private const val KEY_APP_ENTER_BEHAVIOR_OVERRIDES = "app_enter_behavior_overrides"
@@ -244,6 +260,7 @@ object SettingsManager {
     private const val KEY_STATUS_BAR_VARIATIONS_VISIBLE = "status_bar_variations_visible"
     private const val KEY_DYNAMIC_VARIATION_BAR_SLOT_COUNT = "dynamic_variation_bar_slot_count"
     private const val KEY_DYNAMIC_VARIATION_BAR_RESIZE_TO_CONTENT = "dynamic_variation_bar_resize_to_content"
+    private const val KEY_SHARED_ROW_VARIATIONS_FIRST = "shared_row_variations_first"
     const val KEY_MODIFIER_INDICATOR_MODE = "modifier_indicator_mode"
     
     // Public constants for button IDs
@@ -301,6 +318,7 @@ object SettingsManager {
     private const val DEFAULT_STATUS_BAR_VARIATIONS_VISIBLE = true
     private const val DEFAULT_DYNAMIC_VARIATION_BAR_SLOT_COUNT = 7
     private const val DEFAULT_DYNAMIC_VARIATION_BAR_RESIZE_TO_CONTENT = false
+    private const val DEFAULT_SHARED_ROW_VARIATIONS_FIRST = false
     private val DEFAULT_MODIFIER_INDICATORS = setOf(MODIFIER_INDICATOR_BOTTOM_STRIP)
     const val MIN_DYNAMIC_VARIATION_BAR_SLOT_COUNT = 1
     const val MAX_DYNAMIC_VARIATION_BAR_SLOT_COUNT = 9
@@ -346,6 +364,7 @@ object SettingsManager {
     private const val DEFAULT_FRENCH_PUNCTUATION_SPACING = false
     private const val DEFAULT_FRENCH_PUNCTUATION_ONLY_FRENCH = false
     private const val DEFAULT_COMMA_SPACE = false
+    private const val DEFAULT_AUTO_SPACE_AFTER_SUGGESTION = true
     private const val DEFAULT_AUTO_SPACE_PUNCTUATION = Punctuation.DEFAULT_AUTO_SPACE
     private const val DEFAULT_SPACE_AFTER_PUNCTUATION = ""
     private const val DEFAULT_SMART_QUOTES = false
@@ -419,6 +438,8 @@ object SettingsManager {
 
     private const val DEFAULT_USE_KEYBOARD_PROXIMITY = false
     private const val DEFAULT_USE_EDIT_TYPE_RANKING = false
+    private const val DEFAULT_SUGGESTIONS_PERSONALIZATION_ENABLED = true
+    private const val DEFAULT_SUGGESTIONS_ADD_WORD_BUTTON_ENABLED = true
     private const val DEFAULT_IME_OVERLAY_DEBUG_LOGGING = false
     private const val DEFAULT_CLIPBOARD_HISTORY_ENABLED = true
     private const val DEFAULT_CLIPBOARD_RETENTION_TIME = 0L // Keep normal entries until deleted
@@ -580,6 +601,81 @@ object SettingsManager {
     fun setAppLanguageTag(context: Context, languageTag: String?) {
         getPreferences(context).edit()
             .putString(KEY_APP_LANGUAGE_TAG, languageTag?.takeIf { it.isNotBlank() })
+            .apply()
+    }
+
+    fun getAppThemeMode(context: Context): rocks.pkb.plektra.ui.theme.AppThemeMode =
+        rocks.pkb.plektra.ui.theme.AppThemeMode.fromStorage(
+            getPreferences(context).getString(KEY_APP_THEME_MODE, null)
+        )
+
+    fun setAppThemeMode(context: Context, mode: rocks.pkb.plektra.ui.theme.AppThemeMode) {
+        getPreferences(context).edit()
+            .putString(KEY_APP_THEME_MODE, mode.storageValue)
+            .apply()
+    }
+
+    fun getAppDarkSurfaceStyle(context: Context): rocks.pkb.plektra.ui.theme.AppDarkSurfaceStyle =
+        rocks.pkb.plektra.ui.theme.AppDarkSurfaceStyle.fromStorage(
+            getPreferences(context).getString(KEY_APP_DARK_SURFACE_STYLE, null)
+        )
+
+    fun setAppDarkSurfaceStyle(context: Context, style: rocks.pkb.plektra.ui.theme.AppDarkSurfaceStyle) {
+        getPreferences(context).edit()
+            .putString(KEY_APP_DARK_SURFACE_STYLE, style.storageValue)
+            .apply()
+    }
+
+    fun getAppDynamicColorEnabled(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_APP_DYNAMIC_COLOR, true)
+
+    fun setAppDynamicColorEnabled(context: Context, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(KEY_APP_DYNAMIC_COLOR, enabled)
+            .apply()
+    }
+
+    fun getAppSettingsStyle(context: Context): rocks.pkb.plektra.ui.theme.AppSettingsStyle =
+        rocks.pkb.plektra.ui.theme.AppSettingsStyle.fromStorage(
+            getPreferences(context).getString(KEY_APP_SETTINGS_STYLE, null)
+        )
+
+    fun setAppSettingsStyle(context: Context, style: rocks.pkb.plektra.ui.theme.AppSettingsStyle) {
+        getPreferences(context).edit()
+            .putString(KEY_APP_SETTINGS_STYLE, style.storageValue)
+            .apply()
+    }
+
+    fun getAppAppearancePreferences(context: Context): rocks.pkb.plektra.ui.theme.AppAppearancePreferences {
+        val prefs = getPreferences(context)
+        return rocks.pkb.plektra.ui.theme.AppAppearancePreferences(
+            themeMode = rocks.pkb.plektra.ui.theme.AppThemeMode.fromStorage(
+                prefs.getString(KEY_APP_THEME_MODE, null)
+            ),
+            darkSurfaceStyle = rocks.pkb.plektra.ui.theme.AppDarkSurfaceStyle.fromStorage(
+                prefs.getString(KEY_APP_DARK_SURFACE_STYLE, null)
+            ),
+            dynamicColor = prefs.getBoolean(KEY_APP_DYNAMIC_COLOR, true),
+            settingsFullscreen = prefs.getBoolean(KEY_APP_SETTINGS_FULLSCREEN, false),
+            settingsStyle = rocks.pkb.plektra.ui.theme.AppSettingsStyle.fromStorage(
+                prefs.getString(KEY_APP_SETTINGS_STYLE, null)
+            )
+        )
+    }
+
+    fun setSettingsFullscreenEnabled(context: Context, enabled: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_APP_SETTINGS_FULLSCREEN, enabled).apply()
+    }
+
+    fun setAppAppearancePreferences(
+        context: Context,
+        preferences: rocks.pkb.plektra.ui.theme.AppAppearancePreferences
+    ) {
+        getPreferences(context).edit()
+            .putString(KEY_APP_THEME_MODE, preferences.themeMode.storageValue)
+            .putString(KEY_APP_DARK_SURFACE_STYLE, preferences.darkSurfaceStyle.storageValue)
+            .putBoolean(KEY_APP_DYNAMIC_COLOR, preferences.dynamicColor)
+            .putString(KEY_APP_SETTINGS_STYLE, preferences.settingsStyle.storageValue)
             .apply()
     }
 
@@ -1550,11 +1646,19 @@ object SettingsManager {
             .apply()
     }
 
-    fun getTitan2EliteRoundedCornerInsetsEnabled(context: Context): Boolean =
-        getPreferences(context).getBoolean(
-            KEY_TITAN2_ELITE_ROUNDED_CORNER_INSETS,
-            DeviceSpecific.isTitan2EliteDevice()
-        )
+    /**
+     * Whether the keyboard bar follows rounded display corners. A stored choice always wins.
+     * Without one, it is on for displays with rounded bottom corners; the default is never
+     * persisted.
+     */
+    fun getTitan2EliteRoundedCornerInsetsEnabled(context: Context): Boolean {
+        val prefs = getPreferences(context)
+        return if (prefs.contains(KEY_TITAN2_ELITE_ROUNDED_CORNER_INSETS)) {
+            prefs.getBoolean(KEY_TITAN2_ELITE_ROUNDED_CORNER_INSETS, false)
+        } else {
+            rocks.pkb.plektra.inputmethod.DisplayCorners.hasRoundedDisplay(context)
+        }
+    }
 
     fun getTitan2EliteFillBottomCorners(context: Context): Boolean =
         getPreferences(context).getBoolean(KEY_TITAN2_ELITE_FILL_BOTTOM_CORNERS, true)
@@ -2240,6 +2344,19 @@ object SettingsManager {
             .apply()
     }
 
+    fun getAutoSpaceAfterSuggestion(context: Context): Boolean {
+        return getPreferences(context).getBoolean(
+            KEY_AUTO_SPACE_AFTER_SUGGESTION,
+            DEFAULT_AUTO_SPACE_AFTER_SUGGESTION
+        )
+    }
+
+    fun setAutoSpaceAfterSuggestion(context: Context, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(KEY_AUTO_SPACE_AFTER_SUGGESTION, enabled)
+            .apply()
+    }
+
     fun getAutoSpacePunctuation(context: Context): String {
         val stored = getPreferences(context).getString(
             KEY_AUTO_SPACE_PUNCTUATION,
@@ -2361,6 +2478,38 @@ object SettingsManager {
         getPreferences(context).edit().putBoolean("keyboard_bar_show_on_launcher", enabled).apply()
     }
 
+    const val KEY_HIDE_IME_CAPTION_BAR = "hide_ime_caption_bar"
+
+    /**
+     * Whether Plektra hides Android's IME caption bar (navigation handle, back and keyboard
+     * switch below the keyboard) on API 34+. A stored choice always wins; without one, the
+     * device default of [rocks.pkb.plektra.inputmethod.ImeCaptionBarDefaults] applies and is
+     * never persisted.
+     */
+    fun getHideImeCaptionBar(context: Context): Boolean {
+        val prefs = getPreferences(context)
+        return if (prefs.contains(KEY_HIDE_IME_CAPTION_BAR)) prefs.getBoolean(KEY_HIDE_IME_CAPTION_BAR, false)
+        else rocks.pkb.plektra.inputmethod.ImeCaptionBarDefaults.hideByDefault()
+    }
+
+    fun setHideImeCaptionBar(context: Context, hide: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_HIDE_IME_CAPTION_BAR, hide).apply()
+    }
+
+    const val KEY_IME_SWITCHER_IN_BAR = "ime_switcher_in_bar"
+
+    /**
+     * Whether the user prefers Plektra's IME switcher directly in the bar over the ☰ menu alone.
+     * Off by default. See [rocks.pkb.plektra.inputmethod.ImeSwitcherPolicy] for when Android
+     * requires it in the bar anyway.
+     */
+    fun getImeSwitcherInBar(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_IME_SWITCHER_IN_BAR, false)
+
+    fun setImeSwitcherInBar(context: Context, inBar: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_IME_SWITCHER_IN_BAR, inBar).apply()
+    }
+
     // Apps in which the keyboard bar never appears, regardless of every other visibility setting.
     const val KEY_KEYBOARD_BAR_HIDDEN_APPS = "keyboard_bar_hidden_apps"
 
@@ -2382,6 +2531,24 @@ object SettingsManager {
             .putStringSet(KEY_KEYBOARD_BAR_HIDDEN_APPS, current)
             .apply()
     }
+
+    /**
+     * Hardware-only mode: Plektra shows no surface in any app (bar, on-screen keyboard, SYM pages,
+     * emoji picker, clipboard, caret badge) while physical typing keeps working. Off by default;
+     * the per-app list above keeps its own effect while this is off.
+     */
+    const val KEY_HARDWARE_ONLY_MODE = "hardware_only_mode"
+
+    fun getHardwareOnlyMode(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_HARDWARE_ONLY_MODE, false)
+
+    fun setHardwareOnlyMode(context: Context, enabled: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_HARDWARE_ONLY_MODE, enabled).apply()
+    }
+
+    /** The single surface veto: global hardware-only mode or the per-app »never show the bar«. */
+    fun arePlektraSurfacesBlocked(context: Context, packageName: String?): Boolean =
+        getHardwareOnlyMode(context) || isKeyboardBarHiddenInApp(context, packageName)
 
     fun getAutoShowKeyboard(context: Context): Boolean {
         return getPreferences(context).getBoolean(KEY_AUTO_SHOW_KEYBOARD, DEFAULT_AUTO_SHOW_KEYBOARD)
@@ -2496,8 +2663,11 @@ object SettingsManager {
         val (choiceKey, outputKey) = clicksDesiredButtonBindingKeys(target)
         val preferences = getPreferences(context)
         val choiceId = preferences.getString(choiceKey, null)?.takeIf(String::isNotBlank) ?: return null
-        val output = preferences.getString(outputKey, null)?.decodeClicksRemapOutput() ?: return null
-        return ClicksDesiredButtonBinding(choiceId, output)
+        val encodedOutput = preferences.getString(outputKey, null) ?: return null
+        val output = encodedOutput.decodeClicksRemapOutput() ?: return null
+        val marker = preferences.getString(clicksPendingButtonBindingKey(target), null)
+        val pending = isLocalClicksPendingMarker(context, marker, encodedOutput)
+        return ClicksDesiredButtonBinding(choiceId, output, pending)
     }
 
     internal fun setClicksDesiredButtonBinding(
@@ -2507,11 +2677,64 @@ object SettingsManager {
     ) {
         require(binding.firmwareOutput.size == 2)
         val (choiceKey, outputKey) = clicksDesiredButtonBindingKeys(target)
-        getPreferences(context).edit()
+        val encodedOutput = binding.firmwareOutput.encodeClicksRemapOutput()
+        val pendingKey = clicksPendingButtonBindingKey(target)
+        val editor = getPreferences(context).edit()
             .putString(choiceKey, binding.choiceId)
-            .putString(outputKey, binding.firmwareOutput.encodeClicksRemapOutput())
-            .apply()
+            .putString(outputKey, encodedOutput)
+        if (binding.pending) {
+            val installationId = requireNotNull(clicksBindingInstallationId(context, create = true))
+            editor.putString(pendingKey, "$installationId:$encodedOutput")
+        } else {
+            editor.remove(pendingKey)
+        }
+        editor.apply()
     }
+
+    /** Marks [output] as applied unless a newer selection has replaced it in the meantime. */
+    internal fun markClicksButtonBindingApplied(
+        context: Context,
+        target: ClicksButtonBindingTarget,
+        output: ByteArray
+    ) {
+        val pendingKey = clicksPendingButtonBindingKey(target)
+        val preferences = getPreferences(context)
+        if (isLocalClicksPendingMarker(context, preferences.getString(pendingKey, null), output.encodeClicksRemapOutput())) {
+            preferences.edit().remove(pendingKey).apply()
+        }
+    }
+
+    // Android can restore the complete preference file. Only the installation that stored a
+    // pending selection may write it to firmware. Old, unscoped markers cannot prove ownership.
+    private fun isLocalClicksPendingMarker(context: Context, marker: String?, encodedOutput: String): Boolean =
+        marker?.endsWith(":$encodedOutput") == true &&
+            clicksBindingInstallationId(context) == marker.substringBefore(':')
+
+    @Synchronized
+    private fun clicksBindingInstallationId(context: Context, create: Boolean = false): String? {
+        val file = File(context.noBackupFilesDir, "clicks_button_binding_installation")
+        val existing = if (file.isFile) file.readText().takeIf(String::isNotBlank) else null
+        if (existing != null || !create) return existing
+        return UUID.randomUUID().toString().also { id ->
+            LayoutFileStore.writeAtomically(file, id.toByteArray())
+        }
+    }
+
+    /**
+     * The device sync marker that a restored Clicks button binding key invalidates, or null for
+     * other keys. A restored binding counts as applied even if its output equals a local request.
+     */
+    internal fun clicksButtonBindingSyncMarkerInvalidatedBy(restoredKey: String): String? =
+        ClicksButtonBindingTarget.entries
+            .firstOrNull { restoredKey in clicksDesiredButtonBindingKeys(it).toList() }
+            ?.let(::clicksPendingButtonBindingKey)
+
+    private fun clicksPendingButtonBindingKey(target: ClicksButtonBindingTarget): String =
+        when (target) {
+            ClicksButtonBindingTarget.RED -> KEY_CLICKS_RED_BUTTON_BINDING_PENDING_OUTPUT
+            ClicksButtonBindingTarget.KEYBOARD -> KEY_CLICKS_KEYBOARD_BUTTON_BINDING_PENDING_OUTPUT
+            ClicksButtonBindingTarget.MICROPHONE -> KEY_CLICKS_MICROPHONE_BUTTON_BINDING_PENDING_OUTPUT
+        }
 
     private fun clicksDesiredButtonBindingKeys(target: ClicksButtonBindingTarget): Pair<String, String> =
         when (target) {
@@ -3294,6 +3517,60 @@ object SettingsManager {
 
     fun setSuggestionsBold(context: Context, enabled: Boolean) {
         getPreferences(context).edit().putBoolean(KEY_SUGGESTIONS_BOLD, enabled).apply()
+    }
+
+    /**
+     * Returns whether usage-based suggestion personalization (learned next-word/sentence-start
+     * predictions and usage-based ranking) is enabled.
+     */
+    fun getSuggestionsPersonalizationEnabled(context: Context): Boolean {
+        return getPreferences(context).getBoolean(
+            KEY_SUGGESTIONS_PERSONALIZATION_ENABLED,
+            DEFAULT_SUGGESTIONS_PERSONALIZATION_ENABLED
+        )
+    }
+
+    /**
+     * Enables or disables usage-based suggestion personalization without deleting stored data.
+     */
+    fun setSuggestionsPersonalizationEnabled(context: Context, enabled: Boolean) {
+        val editor = getPreferences(context).edit()
+        // Start words followed personalization until they had their own setting; keep what the user sees.
+        if (!getPreferences(context).contains(KEY_SUGGESTION_STARTER_WORDS_ENABLED)) {
+            editor.putBoolean(KEY_SUGGESTION_STARTER_WORDS_ENABLED, getSuggestionsPersonalizationEnabled(context))
+        }
+        editor.putBoolean(KEY_SUGGESTIONS_PERSONALIZATION_ENABLED, enabled).apply()
+    }
+
+    /**
+     * Whether an empty field or a new sentence offers start words. Independent of personalization,
+     * which only decides whether learned words may appear among them. Until set, it keeps the
+     * earlier behavior of following personalization.
+     */
+    fun getSuggestionStarterWordsEnabled(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_SUGGESTION_STARTER_WORDS_ENABLED, getSuggestionsPersonalizationEnabled(context))
+
+    fun setSuggestionStarterWordsEnabled(context: Context, enabled: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_SUGGESTION_STARTER_WORDS_ENABLED, enabled).apply()
+    }
+
+    /**
+     * Returns whether the yellow "+" add-word button is shown in the suggestions bar.
+     */
+    fun getSuggestionsAddWordButtonEnabled(context: Context): Boolean {
+        return getPreferences(context).getBoolean(
+            KEY_SUGGESTIONS_ADD_WORD_BUTTON_ENABLED,
+            DEFAULT_SUGGESTIONS_ADD_WORD_BUTTON_ENABLED
+        )
+    }
+
+    /**
+     * Enables or disables the "+" add-word button in the suggestions bar.
+     */
+    fun setSuggestionsAddWordButtonEnabled(context: Context, enabled: Boolean) {
+        getPreferences(context).edit()
+            .putBoolean(KEY_SUGGESTIONS_ADD_WORD_BUTTON_ENABLED, enabled)
+            .apply()
     }
 
     /**
@@ -6593,6 +6870,18 @@ object SettingsManager {
         getPreferences(context).edit()
             .putBoolean(KEY_DYNAMIC_VARIATION_BAR_RESIZE_TO_CONTENT, enabled)
             .apply()
+    }
+
+    /**
+     * In the combined keyboard bar row, whether character variations of the last typed letter
+     * take precedence over word suggestions. Off: suggestions stay and variations fill the row
+     * only when there are none.
+     */
+    fun getSharedRowVariationsFirst(context: Context): Boolean =
+        getPreferences(context).getBoolean(KEY_SHARED_ROW_VARIATIONS_FIRST, DEFAULT_SHARED_ROW_VARIATIONS_FIRST)
+
+    fun setSharedRowVariationsFirst(context: Context, enabled: Boolean) {
+        getPreferences(context).edit().putBoolean(KEY_SHARED_ROW_VARIATIONS_FIRST, enabled).apply()
     }
 
     fun getDefaultKeyboardBarProfile(slim: Boolean): KeyboardBarProfile = KeyboardBarProfile(

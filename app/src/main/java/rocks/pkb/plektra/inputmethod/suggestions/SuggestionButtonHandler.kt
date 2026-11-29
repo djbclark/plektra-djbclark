@@ -1,5 +1,6 @@
 package rocks.pkb.plektra.inputmethod.suggestions
 
+import android.content.Context
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -33,14 +34,13 @@ object SuggestionButtonHandler {
                 return@OnClickListener
             }
 
-            val context = it.context.applicationContext
-            val forceLeadingCapital = AutoCapitalizeHelper.shouldAutoCapitalizeAtCursor(
+            val context = it.context.applicationContext ?: it.context
+            val committed = commitSuggestion(
                 context = context,
                 inputConnection = inputConnection,
+                suggestion = suggestion,
                 shouldDisableAutoCapitalize = shouldDisableAutoCapitalize
-            ) && SettingsManager.getAutoCapitalizeFirstLetter(context)
-
-            val committed = replaceCurrentWord(inputConnection, suggestion, forceLeadingCapital)
+            )
             if (committed) {
                 onSuggestionCommitted?.invoke()
             }
@@ -48,32 +48,76 @@ object SuggestionButtonHandler {
         }
     }
 
+    fun commitSuggestion(
+        context: Context,
+        inputConnection: InputConnection,
+        suggestion: String,
+        shouldDisableAutoCapitalize: Boolean,
+        autoSpaceAfterSuggestion: Boolean = SettingsManager.getAutoSpaceAfterSuggestion(
+            context.applicationContext ?: context
+        )
+    ): Boolean {
+        val appContext = context.applicationContext ?: context
+        val forceLeadingCapital = AutoCapitalizeHelper.shouldAutoCapitalizeAtCursor(
+            context = appContext,
+            inputConnection = inputConnection,
+            shouldDisableAutoCapitalize = shouldDisableAutoCapitalize
+        ) && SettingsManager.getAutoCapitalizeFirstLetter(appContext)
+
+        return replaceCurrentWord(
+            inputConnection = inputConnection,
+            suggestion = suggestion,
+            forceLeadingCapital = forceLeadingCapital,
+            autoSpaceAfterSuggestion = autoSpaceAfterSuggestion
+        )
+    }
+
+    private enum class TrailingSpaceReadback {
+        PRESENT,
+        ABSENT,
+        UNKNOWN
+    }
+
+    private fun readTrailingSpaceState(inputConnection: InputConnection): TrailingSpaceReadback {
+        val textBefore = inputConnection.getTextBeforeCursor(2, 0) ?: return TrailingSpaceReadback.UNKNOWN
+        return if (textBefore.endsWith(" ")) {
+            TrailingSpaceReadback.PRESENT
+        } else {
+            TrailingSpaceReadback.ABSENT
+        }
+    }
+
+    private fun ensureTrailingSpaceAfterSuggestion(inputConnection: InputConnection): Boolean {
+        val firstCommitted = inputConnection.commitText(" ", 1)
+        when (readTrailingSpaceState(inputConnection)) {
+            TrailingSpaceReadback.PRESENT -> return true
+            TrailingSpaceReadback.UNKNOWN -> if (firstCommitted) return true
+            TrailingSpaceReadback.ABSENT -> Unit
+        }
+
+        val secondCommitted = inputConnection.commitText(" ", 1)
+        when (readTrailingSpaceState(inputConnection)) {
+            TrailingSpaceReadback.PRESENT -> return true
+            TrailingSpaceReadback.UNKNOWN -> if (secondCommitted) return true
+            TrailingSpaceReadback.ABSENT -> Unit
+        }
+
+        inputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE))
+        inputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE))
+        return readTrailingSpaceState(inputConnection) == TrailingSpaceReadback.PRESENT
+    }
+
     /**
      * Replace the word immediately before the cursor with the given suggestion.
      * Deletes up to the nearest whitespace/punctuation boundary and applies basic casing
      * (leading capital only). All-caps input (e.g., CapsLock) will not force the suggestion to uppercase.
      */
-    private fun replaceCurrentWord(
+    internal fun replaceCurrentWord(
         inputConnection: InputConnection,
         suggestion: String,
-        forceLeadingCapital: Boolean
+        forceLeadingCapital: Boolean,
+        autoSpaceAfterSuggestion: Boolean = true
     ): Boolean {
-        fun ensureTrailingSpaceAfterSuggestion(): Boolean {
-            val beforeAfterCommit = inputConnection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            if (beforeAfterCommit.endsWith(" ")) {
-                return true
-            }
-            inputConnection.commitText(" ", 1)
-            val afterSecondTry = inputConnection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            if (afterSecondTry.endsWith(" ")) {
-                return true
-            }
-            inputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE))
-            inputConnection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE))
-            val afterKeyEvent = inputConnection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            return afterKeyEvent.endsWith(" ")
-        }
-
         val before = inputConnection.getTextBeforeCursor(64, 0)?.toString().orEmpty()
         val after = inputConnection.getTextAfterCursor(64, 0)?.toString().orEmpty()
         fun isBoundaryChar(ch: Char, prev: Char?, next: Char?): Boolean {
@@ -116,9 +160,11 @@ object SuggestionButtonHandler {
         val nextChar = after.getOrNull(end)
         val normalizedNextChar = nextChar?.let { Punctuation.normalizeApostrophe(it) }
         val nextIsWhitespace = normalizedNextChar?.isWhitespace() == true
-        val shouldAppendSpace = !replacement.endsWith("'") &&
+        val shouldAppendSpace = autoSpaceAfterSuggestion &&
+            !replacement.endsWith("'") &&
             !nextIsWhitespace
 
+        inputConnection.finishComposingText()
         val deleted = inputConnection.deleteSurroundingText(deleteBefore, deleteAfter)
         if (deleted) {
             Log.d(TAG, "Deleted ${deleteBefore + deleteAfter} chars ('$currentWord') before inserting suggestion")
@@ -127,19 +173,18 @@ object SuggestionButtonHandler {
         }
 
         val committed = inputConnection.commitText(replacement, 1)
-        if (committed && shouldAppendSpace) {
-            val committedWithSpace = inputConnection.commitText(" ", 1)
-            val spaced = if (committedWithSpace) {
-                val textBefore = inputConnection.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-                if (textBefore.endsWith(" ")) true else ensureTrailingSpaceAfterSuggestion()
+        if (committed) {
+            if (shouldAppendSpace) {
+                val spaced = ensureTrailingSpaceAfterSuggestion(inputConnection)
+                if (spaced) {
+                    AutoSpaceTracker.markAutoSpace()
+                    Log.d(TAG, "Suggestion auto-space marked")
+                } else {
+                    AutoSpaceTracker.clear()
+                    Log.w(TAG, "Suggestion space could not be enforced")
+                }
             } else {
-                ensureTrailingSpaceAfterSuggestion()
-            }
-            if (spaced) {
-                AutoSpaceTracker.markAutoSpace()
-                Log.d(TAG, "Suggestion auto-space marked")
-            } else {
-                Log.w(TAG, "Suggestion space could not be enforced")
+                AutoSpaceTracker.clear()
             }
         }
         val textToCommit = if (shouldAppendSpace) "$replacement " else replacement

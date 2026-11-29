@@ -16,6 +16,7 @@ object SettingLinkIds {
     const val MAIN_TEXT_INPUT = "main.text_input"
     const val MAIN_AUTO_CORRECTION = "main.auto_correction"
     const val MAIN_KEYBOARD_THEME = "main.keyboard_theme"
+    const val MAIN_APP_APPEARANCE = "main.app_appearance"
     const val MAIN_APP_LANGUAGE = "main.app_language"
     const val MAIN_STATUS_BAR_BUTTONS = "main.status_bar_buttons"
     const val MAIN_CUSTOMIZATION = "main.customization"
@@ -44,6 +45,11 @@ object SettingLinkIds {
 
     // App appearance
     const val CUSTOMIZATION_APP_ICON = "customization.app_icon"
+    const val APP_APPEARANCE_THEME_MODE = "app_appearance.theme_mode"
+    const val APP_APPEARANCE_DARK_SURFACE = "app_appearance.dark_surface"
+    const val APP_APPEARANCE_DYNAMIC_COLOR = "app_appearance.dynamic_color"
+    const val APP_APPEARANCE_SETTINGS_STYLE = "app_appearance.settings_style"
+    const val APP_APPEARANCE_SETTINGS_FULLSCREEN = "app_appearance.settings_fullscreen"
 
     // Text input screen
     const val TEXT_INPUT_TEXT_EXPANSION = "text_input.text_expansion"
@@ -54,6 +60,7 @@ object SettingLinkIds {
         "text_input.auto_capitalize_restricted_fields"
     const val TEXT_INPUT_AUTO_CAPITALIZE_AFTER_PERIOD = "text_input.auto_capitalize_after_period"
     const val TEXT_INPUT_DOUBLE_SPACE_TO_PERIOD = "text_input.double_space_to_period"
+    const val TEXT_INPUT_AUTO_SPACE_AFTER_SUGGESTION = "text_input.auto_space_after_suggestion"
     const val TEXT_INPUT_AUTO_SPACE_PUNCTUATION = "text_input.auto_space_punctuation"
     const val TEXT_INPUT_COMMA_SPACE = "text_input.comma_space"
     const val TEXT_INPUT_FRENCH_PUNCTUATION_SPACING = "text_input.french_punctuation_spacing"
@@ -88,6 +95,9 @@ object SettingLinkIds {
     const val AUTO_CORRECTION_USER_DICTIONARY = "auto_correction.user_dictionary"
     const val AUTO_CORRECTION_EXPERIMENTAL_SUGGESTIONS = "auto_correction.experimental_suggestions"
     const val AUTO_CORRECTION_SUGGESTIONS = "auto_correction.suggestions"
+    const val AUTO_CORRECTION_SUGGESTIONS_PERSONALIZATION = "auto_correction.suggestions_personalization"
+    const val AUTO_CORRECTION_ADD_WORD_BUTTON = "auto_correction.add_word_button"
+    const val AUTO_CORRECTION_STARTER_WORDS = "auto_correction.starter_words"
     const val AUTO_CORRECTION_ACCENT_MATCHING = "auto_correction.accent_matching"
     const val AUTO_CORRECTION_KEYBOARD_PROXIMITY = "auto_correction.keyboard_proximity"
     const val AUTO_CORRECTION_EDIT_TYPE_RANKING = "auto_correction.edit_type_ranking"
@@ -96,6 +106,10 @@ object SettingLinkIds {
     // Accessibility screen
     const val ACCESSIBILITY_LIVE_READ = "accessibility.live_read"
     const val ACCESSIBILITY_READ_SECOND_ROW = "accessibility.read_second_row"
+    const val KEYBOARD_BAR_HARDWARE_ONLY = "status_bar.hardware_only"
+    const val KEYBOARD_BAR_HIDE_IME_CAPTION = "keyboard_bar.hide_ime_caption_bar"
+    const val KEYBOARD_BAR_SHARED_ROW_VARIATIONS_FIRST = "keyboard_bar.shared_row_variations_first"
+    const val KEYBOARD_BAR_SYSTEM_CONTROLS = "keyboard_bar.system_controls"
     const val ACCESSIBILITY_SUGGESTIONS_DELAY = "accessibility.suggestions_delay"
     const val ACCESSIBILITY_BOUNCE_KEYS = "accessibility.bounce_keys"
     const val ACCESSIBILITY_BOUNCE_KEYS_CHARACTER_KEYS = "accessibility.bounce_keys_character_keys"
@@ -116,6 +130,8 @@ object SettingLinkIds {
     const val ADVANCED_EXPERIMENTAL_CANDIDATES_VIEW = "advanced.experimental_candidates_view"
     const val ADVANCED_SHOW_TUTORIAL = "advanced.show_tutorial"
     const val ADVANCED_SHOW_RELEASE_NOTES_TUTORIAL = "advanced.show_release_notes_tutorial"
+    const val ADVANCED_SHARE_SAVE_FOLDER = "advanced.share_save_folder"
+    const val ADVANCED_SHARE_GALLERY_ALBUM = "advanced.share_gallery_album"
 
     // Trackpad gesture screen
     const val TRACKPAD_GESTURES_ENABLED = "trackpad.gestures_enabled"
@@ -329,6 +345,42 @@ object SettingLinkRegistry {
             customizationDestination = SettingsActivity.CUSTOMIZATION_DESTINATION_KEYBOARD_THEME
         ),
         entry(
+            SettingLinkIds.MAIN_APP_APPEARANCE,
+            R.string.app_appearance_title,
+            R.string.app_appearance_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
+            SettingLinkIds.APP_APPEARANCE_THEME_MODE,
+            R.string.app_appearance_mode_title,
+            R.string.app_appearance_mode_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
+            SettingLinkIds.APP_APPEARANCE_DARK_SURFACE,
+            R.string.app_appearance_dark_surface_title,
+            R.string.app_appearance_dark_surface_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
+            SettingLinkIds.APP_APPEARANCE_DYNAMIC_COLOR,
+            R.string.app_appearance_dynamic_color_title,
+            R.string.app_appearance_dynamic_color_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
+            SettingLinkIds.APP_APPEARANCE_SETTINGS_STYLE,
+            R.string.app_appearance_layout_style_title,
+            R.string.app_appearance_layout_style_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
+            SettingLinkIds.APP_APPEARANCE_SETTINGS_FULLSCREEN,
+            R.string.app_appearance_settings_fullscreen_title,
+            R.string.app_appearance_settings_fullscreen_description,
+            destination = SettingsDestination.AppAppearance
+        ),
+        entry(
             SettingLinkIds.MAIN_APP_LANGUAGE,
             R.string.app_language_title,
             destination = SettingsDestination.AppLanguage
@@ -431,6 +483,12 @@ object SettingLinkRegistry {
         entry(
             SettingLinkIds.TEXT_INPUT_AUTO_SPACE_PUNCTUATION,
             R.string.auto_space_punctuation_title,
+            destination = SettingsDestination.TextInput
+        ),
+        entry(
+            SettingLinkIds.TEXT_INPUT_AUTO_SPACE_AFTER_SUGGESTION,
+            R.string.auto_space_after_suggestion_title,
+            R.string.auto_space_after_suggestion_description,
             destination = SettingsDestination.TextInput
         ),
         entry(
@@ -604,6 +662,24 @@ object SettingLinkRegistry {
             customizationDestination = SettingsActivity.CUSTOMIZATION_DESTINATION_STATUS_BAR_BUTTONS
         ),
         entry(
+            SettingLinkIds.AUTO_CORRECTION_STARTER_WORDS,
+            R.string.auto_correct_starter_words_title,
+            R.string.auto_correct_starter_words_description,
+            destination = SettingsDestination.AutoCorrection
+        ),
+        entry(
+            SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS_PERSONALIZATION,
+            R.string.auto_correct_suggestions_personalization_title,
+            R.string.auto_correct_suggestions_personalization_description,
+            destination = SettingsDestination.AutoCorrection
+        ),
+        entry(
+            SettingLinkIds.AUTO_CORRECTION_ADD_WORD_BUTTON,
+            R.string.auto_correct_add_word_button_title,
+            R.string.auto_correct_add_word_button_description,
+            destination = SettingsDestination.AutoCorrection
+        ),
+        entry(
             SettingLinkIds.AUTO_CORRECTION_ACCENT_MATCHING,
             R.string.auto_correct_accent_matching_title,
             destination = SettingsDestination.AutoCorrection
@@ -709,6 +785,18 @@ object SettingLinkRegistry {
             SettingLinkIds.ADVANCED_RESET_ALL,
             R.string.reset_all_settings,
             R.string.reset_all_settings_description,
+            destination = SettingsDestination.Advanced
+        ),
+        entry(
+            SettingLinkIds.ADVANCED_SHARE_SAVE_FOLDER,
+            R.string.share_save_folder_title,
+            R.string.share_save_folder_description,
+            destination = SettingsDestination.Advanced
+        ),
+        entry(
+            SettingLinkIds.ADVANCED_SHARE_GALLERY_ALBUM,
+            R.string.share_gallery_album_title,
+            R.string.share_gallery_album_description,
             destination = SettingsDestination.Advanced
         ),
         entry(
@@ -1052,6 +1140,13 @@ object SettingLinkRegistry {
             customizationDestination = SettingsActivity.CUSTOMIZATION_DESTINATION_STATUS_BAR_BUTTONS
         ),
         entry(
+            SettingLinkIds.KEYBOARD_BAR_HARDWARE_ONLY,
+            R.string.hardware_only_mode_title,
+            R.string.hardware_only_mode_description,
+            destination = SettingsDestination.Customization,
+            customizationDestination = SettingsActivity.CUSTOMIZATION_DESTINATION_STATUS_BAR_BUTTONS
+        ),
+        entry(
             "status_bar.hidden_apps",
             R.string.keyboard_bar_hidden_apps_title,
             R.string.keyboard_bar_hidden_apps_row_description,
@@ -1125,6 +1220,12 @@ object SettingLinkRegistry {
         SettingLinkIds.MAIN_TEXT_INPUT to R.string.kw_main_text_input,
         SettingLinkIds.MAIN_AUTO_CORRECTION to R.string.kw_main_auto_correction,
         SettingLinkIds.MAIN_KEYBOARD_THEME to R.string.kw_main_keyboard_theme,
+        SettingLinkIds.MAIN_APP_APPEARANCE to R.string.kw_main_app_appearance,
+        SettingLinkIds.APP_APPEARANCE_THEME_MODE to R.string.kw_app_appearance_theme_mode,
+        SettingLinkIds.APP_APPEARANCE_DARK_SURFACE to R.string.kw_app_appearance_dark_surface,
+        SettingLinkIds.APP_APPEARANCE_DYNAMIC_COLOR to R.string.kw_app_appearance_dynamic_color,
+        SettingLinkIds.APP_APPEARANCE_SETTINGS_STYLE to R.string.kw_app_appearance_settings_style,
+        SettingLinkIds.APP_APPEARANCE_SETTINGS_FULLSCREEN to R.string.kw_app_appearance_settings_fullscreen,
         SettingLinkIds.MAIN_APP_LANGUAGE to R.string.kw_main_app_language,
         SettingLinkIds.MAIN_CUSTOMIZATION to R.string.kw_main_customization,
         SettingLinkIds.MAIN_ADVANCED to R.string.kw_main_advanced,
@@ -1146,6 +1247,7 @@ object SettingLinkRegistry {
         SettingLinkIds.TITAN2_ELITE_TOOLS_SHOW_STATUS_BAR to R.string.kw_titan2_elite_tools_show_status_bar,
         SettingLinkIds.TITAN2_ELITE_TOOLS_RESET_TO_STOCK to R.string.kw_titan2_elite_tools_reset_to_stock,
         SettingLinkIds.TEXT_INPUT_AUTO_SPACE_PUNCTUATION to R.string.kw_text_input_auto_space_punctuation,
+        SettingLinkIds.TEXT_INPUT_AUTO_SPACE_AFTER_SUGGESTION to R.string.kw_text_input_auto_space_after_suggestion,
         SettingLinkIds.TEXT_INPUT_SPACED_HYPHEN_TO_EN_DASH to R.string.kw_text_input_spaced_hyphen,
         SettingLinkIds.TEXT_INPUT_SMART_QUOTES to R.string.kw_text_input_smart_quotes,
         SettingLinkIds.TEXT_INPUT_EXPERIMENTAL_SMOOTH_CARET to R.string.kw_text_input_smooth_caret,
@@ -1157,6 +1259,9 @@ object SettingLinkRegistry {
         SettingLinkIds.KEYBOARDS_DEVICES_KEYBOARD_ACCESSORIES to R.string.kw_keyboards_devices_accessories,
         SettingLinkIds.AUTO_CORRECTION_LANGUAGES to R.string.kw_auto_correction_languages,
         SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS to R.string.kw_auto_correction_suggestions,
+        SettingLinkIds.AUTO_CORRECTION_SUGGESTIONS_PERSONALIZATION to R.string.kw_auto_correction_suggestions_personalization,
+        SettingLinkIds.AUTO_CORRECTION_STARTER_WORDS to R.string.kw_auto_correction_starter_words,
+        SettingLinkIds.AUTO_CORRECTION_ADD_WORD_BUTTON to R.string.kw_auto_correction_add_word_button,
         SettingLinkIds.AUTO_CORRECTION_ACCENT_MATCHING to R.string.kw_auto_correction_accent_matching,
         SettingLinkIds.AUTO_CORRECTION_EXACT_TYPING to R.string.kw_auto_correction_exact_typing,
         SettingLinkIds.ACCESSIBILITY_SUGGESTIONS_DELAY to R.string.kw_accessibility_suggestions_delay,
@@ -1165,6 +1270,8 @@ object SettingLinkRegistry {
         // djb/screen-trackpad: search synonyms
         SettingLinkIds.TRACKPAD_SCREEN_TRACKPAD to R.string.kw_screen_trackpad,
         SettingLinkIds.SCREEN_TRACKPAD_TERMINAL_APPS to R.string.kw_screen_trackpad_terminal_apps,
+        SettingLinkIds.ADVANCED_SHARE_SAVE_FOLDER to R.string.kw_share_save_folder,
+        SettingLinkIds.ADVANCED_SHARE_GALLERY_ALBUM to R.string.kw_share_gallery_album,
         SettingLinkIds.MODIFIERS_LONG_PRESS_MODIFIER to R.string.kw_modifiers_long_press_modifier,
         SettingLinkIds.MODIFIERS_LONG_PRESS_THRESHOLD to R.string.kw_modifiers_long_press_threshold,
         SettingLinkIds.MODIFIERS_LONG_PRESS_CYCLE_NEXT to R.string.kw_modifiers_long_press_cycle,
@@ -1253,6 +1360,7 @@ object SettingLinkRegistry {
         SettingsDestination.About to R.string.about_title,
         SettingsDestination.CustomInputStyles to R.string.custom_input_styles_title,
         SettingsDestination.AppLanguage to R.string.app_language_title,
+        SettingsDestination.AppAppearance to R.string.app_appearance_title,
         SettingsDestination.Modifiers to R.string.modifiers_title,
         SettingsDestination.ModifierIndicators to R.string.modifiers_section_indicators,
         SettingsDestination.Titan2EliteTools to R.string.titan2_elite_tools_title

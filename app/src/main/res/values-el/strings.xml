@@ -298,7 +298,7 @@
     <string name="sym_move_down">Μετακίνηση κάτω</string>
     <string name="alt_binding_title">Σύνδεση τροποποιητή Alt</string>
     <string name="alt_binding_description">Επιλέξτε ποια αντιστοίχιση SYM ενεργοποιεί ο τροποποιητής Alt. Η ορατότητα στον κύκλο SYM παραμένει ανεξάρτητη.</string>
-    <string name="alt_binding_current_device">Επίπεδο Device SYM · Τρέχουσα πηγή εισαγωγής</string>
+    <string name="alt_binding_current_device">Επίπεδο Device SYM, Τρέχουσα πηγή εισαγωγής</string>
     <string name="alt_binding_first_key_layer">Πρώτο επίπεδο πλήκτρων στη σειρά SYM</string>
     <string name="modifiers_title">Τροποποιητές</string>
     <string name="modifiers_description">Επίπεδα SYM, παρατεταμένο πάτημα, συμπεριφορά τροποποιητών και ενδείξεις</string>
@@ -422,7 +422,7 @@
     <string name="hardware_keyboards_title">Ενσωματωμένα πληκτρολόγια</string>
     <string name="hardware_keyboards_description">Προφίλ δεσμευμένα σε συσκευή για πληκτρολόγια που είναι ενσωματωμένα ή μόνιμα συνδεδεμένα σε αυτό το τηλέφωνο.</string>
     <string name="hardware_keyboard_detected_device_title">Εντοπισμένη συσκευή</string>
-    <string name="hardware_keyboard_detected_device_summary">%1$s · %2$s</string>
+    <string name="hardware_keyboard_detected_device_summary">%1$s, %2$s</string>
     <string name="hardware_keyboard_device_bound">Δεσμευμένο στη συσκευή</string>
     <string name="keyboard_profile_option_clicks_razr">Clicks for Razr | Razrberry</string>
     <string name="keyboard_profile_option_clicks_pixel">Clicks for Pixel 9/9 Pro | Clixel</string>
@@ -437,17 +437,17 @@
     <string name="clicks_power_keyboard_summary">Πλήκτρα, οπίσθιος φωτισμός, εξοικονόμηση ενέργειας, φόρτιση και αυτοματισμός.</string>
     <string name="clicks_power_keyboard_stub_description">Προγραμματισμένα στοιχεία ελέγχου για το BLE Power Keyboard.</string>
     <string name="clicks_power_keyboard_description">Άμεσος έλεγχος BLE του Clicks Power Keyboard. Οι ρυθμίσεις αποθηκεύονται στο πληκτρολόγιο.</string>
-    <string name="clicks_device_status_with_firmware_and_battery">Συνδεδεμένο · Slot %1$s · Firmware %2$s · Μπαταρία πληκτρολογίου %3$s%%</string>
+    <string name="clicks_device_status_with_firmware_and_battery">Συνδεδεμένο, Slot %1$s, Firmware %2$s, Μπαταρία πληκτρολογίου %3$s%%</string>
     <string name="clicks_gatt_identity_title">Ταυτότητα GATT</string>
-    <string name="clicks_gatt_identity_value">Μοντέλο %1$s · Σειριακός αριθμός %2$s</string>
+    <string name="clicks_gatt_identity_value">Μοντέλο %1$s, Σειριακός αριθμός %2$s</string>
     <string name="clicks_host_slots_title">Slot συζευγμένων συσκευών</string>
     <string name="clicks_host_slots_description">Προβάλετε τα συζευγμένα slot και μετονομάστε κάθε συσκευή απευθείας.</string>
     <string name="clicks_host_name_unnamed">Ανώνυμη συσκευή</string>
-    <string name="clicks_host_slots_value">Ενεργό slot %1$s · Κατειλημμένα: %2$s</string>
+    <string name="clicks_host_slots_value">Ενεργό slot %1$s, Κατειλημμένα: %2$s</string>
     <string name="clicks_host_slots_none">κανένα</string>
     <string name="clicks_host_name_dialog_title">Επεξεργασία ονόματος συζευγμένης συσκευής</string>
     <string name="clicks_host_slot_label">Slot %1$d</string>
-    <string name="clicks_host_slot_active_label">Slot %1$d · Ενεργό</string>
+    <string name="clicks_host_slot_active_label">Slot %1$d, Ενεργό</string>
     <string name="clicks_host_name_label">Όνομα συσκευής</string>
     <string name="clicks_host_name_limit">Αποθηκεύεται ως έως 30 byte UTF-8 στο πληκτρολόγιο.</string>
     <string name="clicks_number_row_title">Συντομεύσεις γραμμής αριθμών</string>
@@ -484,18 +484,18 @@
     <string name="clicks_cursor_mode_help">Το firmware Clicks χρησιμοποιεί τους συνδυασμούς SYM W, A, S και D για μετακίνηση δρομέα όταν είναι ενεργό το Cursor Mode.</string>
     <string name="clicks_soft_return_help">Αυτή είναι επιλογή firmware που εκθέτει το πληκτρολόγιο. Η ακριβής συμπεριφορά της δεν είναι ακόμη αξιόπιστα τεκμηριωμένη, οπότε αφήστε τη αμετάβλητη εκτός αν τη δοκιμάζετε.</string>
     <string name="clicks_backlight_brightness_title">Φωτεινότητα</string>
-    <string name="clicks_timeouts_values">Μείωση φωτισμού μετά από %1$s s · Αναστολή μετά από %2$s min</string>
+    <string name="clicks_timeouts_values">Μείωση φωτισμού μετά από %1$s s, Αναστολή μετά από %2$s min</string>
     <string name="clicks_charging_reserve_title">Εφεδρεία μπαταρίας πληκτρολογίου</string>
-    <string name="clicks_charging_reserve_soc_live">SOC πληκτρολογίου %1$d%% · ζωντανό</string>
-    <string name="clicks_charging_reserve_soc_last_known">SOC πληκτρολογίου %1$d%% · τελευταίο γνωστό</string>
-    <string name="clicks_charging_reserve_soc_live_unavailable">SOC πληκτρολογίου μη διαθέσιμο · ζωντανό</string>
-    <string name="clicks_charging_reserve_soc_last_known_unavailable">SOC πληκτρολογίου μη διαθέσιμο · τελευταίο γνωστό</string>
-    <string name="clicks_charging_reserve_projection_live">SOC πληκτρολογίου %1$d%% · SOC τηλεφώνου %2$d%% · %3$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%4$d μονάδες τηλεφώνου</string>
-    <string name="clicks_charging_reserve_projection_last_known">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό) · SOC τηλεφώνου %2$d%% · %3$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%4$d μονάδες τηλεφώνου</string>
-    <string name="clicks_charging_reserve_projection_live_without_phone">SOC πληκτρολογίου %1$d%% · %2$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%3$d μονάδες τηλεφώνου</string>
-    <string name="clicks_charging_reserve_projection_last_known_without_phone">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό) · %2$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%3$d μονάδες τηλεφώνου</string>
-    <string name="clicks_charging_reserve_calibration_live">SOC πληκτρολογίου %1$d%% · %2$d μονάδες έως την εφεδρεία · Βαθμονόμηση %3$d/%4$d μετρήσεις, %5$d/%6$d μονάδες πληκτρολογίου</string>
-    <string name="clicks_charging_reserve_calibration_last_known">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό) · %2$d μονάδες έως την εφεδρεία · Βαθμονόμηση %3$d/%4$d μετρήσεις, %5$d/%6$d μονάδες πληκτρολογίου</string>
+    <string name="clicks_charging_reserve_soc_live">SOC πληκτρολογίου %1$d%%, ζωντανό</string>
+    <string name="clicks_charging_reserve_soc_last_known">SOC πληκτρολογίου %1$d%%, τελευταίο γνωστό</string>
+    <string name="clicks_charging_reserve_soc_live_unavailable">SOC πληκτρολογίου μη διαθέσιμο, ζωντανό</string>
+    <string name="clicks_charging_reserve_soc_last_known_unavailable">SOC πληκτρολογίου μη διαθέσιμο, τελευταίο γνωστό</string>
+    <string name="clicks_charging_reserve_projection_live">SOC πληκτρολογίου %1$d%%, SOC τηλεφώνου %2$d%%, %3$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%4$d μονάδες τηλεφώνου</string>
+    <string name="clicks_charging_reserve_projection_last_known">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό), SOC τηλεφώνου %2$d%%, %3$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%4$d μονάδες τηλεφώνου</string>
+    <string name="clicks_charging_reserve_projection_live_without_phone">SOC πληκτρολογίου %1$d%%, %2$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%3$d μονάδες τηλεφώνου</string>
+    <string name="clicks_charging_reserve_projection_last_known_without_phone">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό), %2$d μονάδες πληκτρολογίου έως την εφεδρεία ≈ +%3$d μονάδες τηλεφώνου</string>
+    <string name="clicks_charging_reserve_calibration_live">SOC πληκτρολογίου %1$d%%, %2$d μονάδες έως την εφεδρεία, Βαθμονόμηση %3$d/%4$d μετρήσεις, %5$d/%6$d μονάδες πληκτρολογίου</string>
+    <string name="clicks_charging_reserve_calibration_last_known">SOC πληκτρολογίου %1$d%% (τελευταίο γνωστό), %2$d μονάδες έως την εφεδρεία, Βαθμονόμηση %3$d/%4$d μετρήσεις, %5$d/%6$d μονάδες πληκτρολογίου</string>
     <string name="clicks_backlight_timeout_dialog_title">Μείωση οπίσθιου φωτισμού μετά από</string>
     <string name="clicks_idle_timeout_dialog_title">Θέση πληκτρολογίου σε αναστολή μετά από</string>
     <string name="clicks_seconds_value">%1$d s</string>
@@ -538,10 +538,12 @@
     <string name="clicks_button_binding_success">Η αντιστοίχιση κουμπιού εφαρμόστηκε.</string>
     <string name="clicks_button_binding_failure">Δεν ήταν δυνατή η εφαρμογή της αντιστοίχισης κουμπιού.</string>
     <string name="clicks_button_binding_pending">Θα εφαρμοστεί όταν είναι έτοιμη μια υποστηριζόμενη σύνδεση πληκτρολογίου.</string>
+    <string name="clicks_button_binding_reading">Ανάγνωση της τρέχουσας αντιστοίχισης από το πληκτρολόγιο…</string>
+    <string name="clicks_button_binding_last_known">Τελευταία γνωστή αντιστοίχιση· το πληκτρολόγιο δεν είναι συνδεδεμένο.</string>
     <string name="clicks_launcher_interception_service_label">Παρεμπόδιση κουμπιών Clicks από Plektra</string>
     <string name="clicks_launcher_interception_service_description">Παρεμποδίζει μόνο ρητά ρυθμισμένα κουμπιά ενός υποστηριζόμενου Clicks Power Keyboard.</string>
     <string name="clicks_launcher_interception_title">Παρεμπόδιση κουμπιών Clicks Android</string>
-    <string name="clicks_launcher_interception_enabled">Ενεργό · Φιλτράρονται μόνο ρητά ρυθμισμένα κουμπιά ενός υποστηριζόμενου Clicks Power Keyboard.</string>
+    <string name="clicks_launcher_interception_enabled">Ενεργό, Φιλτράρονται μόνο ρητά ρυθμισμένα κουμπιά ενός υποστηριζόμενου Clicks Power Keyboard.</string>
     <string name="clicks_launcher_interception_disabled">Απαιτείται για κουμπιά Clicks που αντιστοιχίζονται από το λογισμικό. Πατήστε για ενεργοποίηση στις ρυθμίσεις Προσβασιμότητας Android.</string>
     <string name="clicks_button_mode_native">Εγγενές</string>
     <string name="clicks_button_mode_native_description">Διατηρεί το αρχικό συμβάν πλήκτρου Android του κουμπιού.</string>
@@ -570,18 +572,18 @@
     <string name="clicks_section_device">Συσκευή</string>
     <string name="clicks_device_status_title">Σύνδεση και πληροφορίες συσκευής</string>
     <string name="clicks_device_status_description">Κατάσταση σύνδεσης, μπαταρία πληκτρολογίου και έκδοση firmware.</string>
-    <string name="clicks_device_status_connected">Συνδεδεμένο · Slot %1$s</string>
+    <string name="clicks_device_status_connected">Συνδεδεμένο, Slot %1$s</string>
     <string name="clicks_device_status_disconnected">Μη συνδεδεμένο</string>
-    <string name="clicks_device_status_last_known">Μη συνδεδεμένο · Τελευταία γνωστά δεδομένα συσκευής: %1$s</string>
-    <string name="clicks_device_status_with_firmware">Συνδεδεμένο · Slot %1$s · Firmware %2$s</string>
-    <string name="clicks_device_status_with_battery">Συνδεδεμένο · Slot %1$s · Μπαταρία πληκτρολογίου %2$d%%</string>
-    <string name="clicks_device_status_firmware_loading">Συνδεδεμένο · Slot %1$s · Ανάγνωση firmware…</string>
-    <string name="clicks_device_status_firmware_permission">Συνδεδεμένο · Slot %1$s · Πατήστε για ανάγνωση έκδοσης firmware</string>
-    <string name="clicks_device_status_firmware_unavailable">Συνδεδεμένο · Slot %1$s · Η έκδοση firmware δεν είναι διαθέσιμη</string>
+    <string name="clicks_device_status_last_known">Μη συνδεδεμένο, Τελευταία γνωστά δεδομένα συσκευής: %1$s</string>
+    <string name="clicks_device_status_with_firmware">Συνδεδεμένο, Slot %1$s, Firmware %2$s</string>
+    <string name="clicks_device_status_with_battery">Συνδεδεμένο, Slot %1$s, Μπαταρία πληκτρολογίου %2$d%%</string>
+    <string name="clicks_device_status_firmware_loading">Συνδεδεμένο, Slot %1$s, Ανάγνωση firmware…</string>
+    <string name="clicks_device_status_firmware_permission">Συνδεδεμένο, Slot %1$s, Πατήστε για ανάγνωση έκδοσης firmware</string>
+    <string name="clicks_device_status_firmware_unavailable">Συνδεδεμένο, Slot %1$s, Η έκδοση firmware δεν είναι διαθέσιμη</string>
     <string name="clicks_firmware_status_title">Απαίτηση firmware</string>
     <string name="clicks_firmware_minimum_description">Παλαιότερο firmware στέλνει το πλήκτρο Ctrl ως καθολική αλλαγή γλώσσας εισαγωγής αντί για τροποποιητή Ctrl. Ενημερώστε το πληκτρολόγιο στην εφαρμογή Clicks.</string>
-    <string name="clicks_firmware_status_supported">Firmware %1$s εγκατεστημένο · Όλα έτοιμα. Το Ctrl λειτουργεί ως κανονικός τροποποιητής.</string>
-    <string name="clicks_firmware_status_update_required">Firmware %1$s εγκατεστημένο · Ενημερώστε τουλάχιστον σε 1.0.9. Παλαιότερο firmware στέλνει το Ctrl ως καθολική αλλαγή γλώσσας εισαγωγής.</string>
+    <string name="clicks_firmware_status_supported">Firmware %1$s εγκατεστημένο, Όλα έτοιμα. Το Ctrl λειτουργεί ως κανονικός τροποποιητής.</string>
+    <string name="clicks_firmware_status_update_required">Firmware %1$s εγκατεστημένο, Ενημερώστε τουλάχιστον σε 1.0.9. Παλαιότερο firmware στέλνει το Ctrl ως καθολική αλλαγή γλώσσας εισαγωγής.</string>
     <string name="clicks_firmware_updates_title">Ενημερώσεις firmware</string>
     <string name="clicks_firmware_updates_open_app">Ανοίξτε την εφαρμογή Clicks για έλεγχο και εγκατάσταση ενημερώσεων firmware.</string>
     <string name="clicks_firmware_updates_install_app">Εγκαταστήστε την εφαρμογή Clicks από το Google Play για ενημέρωση του firmware πληκτρολογίου.</string>
@@ -742,7 +744,7 @@
     <string name="quick_launcher_ranking_info_body">Τα αποτελέσματα κατατάσσονται με αυτήν τη σειρά: ακριβές όνομα εφαρμογής, πρόθεμα ονόματος εφαρμογής, πρόθεμα λέξης, αντιστοίχιση συντομογραφίας/υποακολουθίας, αντιστοίχιση ονόματος εφαρμογής με ανοχή σε λάθη και μετά αντιστοίχιση ονόματος πακέτου. Η ανοχή σε λάθη αγνοείται για πολύ σύντομα ερωτήματα.</string>
     <string name="quick_launcher_behaviour_title">Συμπεριφορά</string>
     <string name="quick_launcher_behaviour_description">Πάροχος launcher, κανόνες αναζήτησης/κατάταξης και SYM+Space από πεδία κειμένου.</string>
-    <string name="quick_launcher_animation_duration_title">Διάρκεια animation</string>
+    <string name="quick_launcher_animation_duration_title">Διάρκεια εμφάνισης</string>
     <string name="quick_launcher_animation_duration_value">%1$d ms</string>
     <string name="quick_launcher_cosmetic_title">Εμφάνιση</string>
     <string name="quick_launcher_cosmetic_description">Πλάτος, λειτουργία pill, εμφανιζόμενες πηγές εντολών, αγαπημένα, ψευδώνυμα και χρώματα καταχωρίσεων.</string>
@@ -774,7 +776,7 @@
     <string name="keyboard_theme_name">Όνομα θέματος</string>
     <string name="keyboard_theme_name_exists">Ένα αποθηκευμένο θέμα ή πρόχειρο χρησιμοποιεί ήδη αυτό το όνομα.</string>
     <string name="keyboard_theme_create_draft">Δημιουργία πρόχειρου</string>
-    <string name="keyboard_theme_draft_progress">Πρόχειρο · %1$d/%2$d ενότητες</string>
+    <string name="keyboard_theme_draft_progress">Πρόχειρο, %1$d/%2$d ενότητες</string>
     <string name="keyboard_theme_wizard_step">Βήμα %1$d από %2$d</string>
     <string name="keyboard_theme_wizard_core_colors">Βασικά χρώματα</string>
     <string name="keyboard_theme_wizard_core_colors_description">Ορίστε την επιφάνεια πληκτρολογίου, τα πλήκτρα, τα διαχωριστικά και ευανάγνωστα χρώματα προσκηνίου.</string>
@@ -902,7 +904,6 @@
     <!-- Nav Mode Settings -->
     <string name="nav_mode_title">Nav Mode</string>
     <string name="nav_mode_guide_title">Οδηγός Nav Mode</string>
-    <string name="nav_mode_guide_description">Πώς συνεργάζονται το Ctrl, οι αντιστοιχίσεις, οι συντομεύσεις εφαρμογών και οι υποδείξεις διάταξης.</string>
     <string name="nav_mode_guide_text">Το Nav Mode μετατρέπει τα πλήκτρα γραμμάτων σε πλήκτρα πλοήγησης και συντομεύσεων. Το αποτέλεσμα μπορεί να διαφέρει ανά εφαρμογή, επειδή ορισμένες εφαρμογές καταλαβαίνουν ενέργειες επεξεργαστή Android, ενώ άλλες αντιδρούν μόνο σε πραγματικές συντομεύσεις Ctrl.
 
 Πλοήγηση με κρατημένο Ctrl
@@ -945,6 +946,7 @@ QWERTZ σε φυσικό QWERTY
     <string name="nav_mode_action">Action</string>
     <string name="nav_mode_native_ctrl">Native Ctrl</string>
     <string name="nav_mode_none">None</string>
+    <string name="nav_mode_command">Εντολή</string>
     <string name="nav_mode_use_default">Χρήση προεπιλογής: %1$s</string>
     <string name="nav_mode_save">Αποθήκευση</string>
     <string name="nav_mode_cancel">Άκυρο</string>
@@ -1193,7 +1195,7 @@ QWERTZ σε φυσικό QWERTY
     <string name="debug_recorder_share">Κοινή χρήση</string>
     <string name="debug_recorder_share_chooser">Κοινή χρήση αναφοράς debug</string>
     <string name="debug_recorder_copied">Η αναφορά debug αντιγράφηκε (%1$d συμβάντα)</string>
-    <string name="debug_recorder_status">Recorder: %1$s · Συμβάντα: %2$d</string>
+    <string name="debug_recorder_status">Recorder: %1$s, Συμβάντα: %2$d</string>
     <string name="debug_recorder_status_recording">εγγραφή</string>
     <string name="debug_recorder_status_stopped">σταματημένο</string>
     <string name="debug_recorder_started_at">Ξεκίνησε στις: </string>
@@ -1390,12 +1392,12 @@ QWERTZ σε φυσικό QWERTY
     <string name="keyboard_switching_auto_title">Αυτόματη εναλλαγή πληκτρολογίου</string>
     <string name="keyboard_switching_auto_description">Εναλλάσσει μεταξύ πληκτρολογίου οθόνης και φυσικού πληκτρολογίου όταν hardware συνδέεται ή αποσυνδέεται.</string>
     <string name="keyboard_switching_current_title">Τρέχον πληκτρολόγιο</string>
-    <string name="keyboard_switching_status_override_virtual">Οθόνης · Προσωρινή παράκαμψη</string>
-    <string name="keyboard_switching_status_override_hardware">Φυσικό · Προσωρινή παράκαμψη</string>
-    <string name="keyboard_switching_status_no_physical">Οθόνης · Δεν εντοπίστηκε φυσικό πληκτρολόγιο</string>
-    <string name="keyboard_switching_status_virtual">Οθόνης · Επιλέχθηκε χειροκίνητα</string>
-    <string name="keyboard_switching_status_clicks">Φυσικό · Clicks Power Keyboard συνδεδεμένο</string>
-    <string name="keyboard_switching_status_built_in">Φυσικό · Ενσωματωμένο πληκτρολόγιο</string>
+    <string name="keyboard_switching_status_override_virtual">Οθόνης, Προσωρινή παράκαμψη</string>
+    <string name="keyboard_switching_status_override_hardware">Φυσικό, Προσωρινή παράκαμψη</string>
+    <string name="keyboard_switching_status_no_physical">Οθόνης, Δεν εντοπίστηκε φυσικό πληκτρολόγιο</string>
+    <string name="keyboard_switching_status_virtual">Οθόνης, Επιλέχθηκε χειροκίνητα</string>
+    <string name="keyboard_switching_status_clicks">Φυσικό, Clicks Power Keyboard συνδεδεμένο</string>
+    <string name="keyboard_switching_status_built_in">Φυσικό, Ενσωματωμένο πληκτρολόγιο</string>
     <string name="keyboard_source_on_screen">Οθόνης</string>
     <string name="keyboard_source_physical">Φυσικό</string>
     <string name="keyboard_switching_override_shortcut">Προσωρινή παράκαμψη: %1$s</string>
@@ -1408,12 +1410,12 @@ QWERTZ σε φυσικό QWERTY
     <string name="on_screen_keyboard_section_appearance">Εμφάνιση</string>
     <string name="built_in_keyboards_title">Ενσωματωμένα πληκτρολόγια</string>
     <string name="keyboard_accessories_title">Αξεσουάρ πληκτρολογίου</string>
-    <string name="keyboard_source_active">Εικονικό · Ενεργό</string>
-    <string name="keyboard_source_standby">Εικονικό · Αναμονή</string>
-    <string name="keyboard_source_device_bound">Δεσμευμένο στη συσκευή · Δεν εντοπίστηκε υποστηριζόμενη συσκευή</string>
-    <string name="keyboard_source_device_bound_detected">Δεσμευμένο στη συσκευή · Εντοπίστηκε</string>
-    <string name="keyboard_accessory_clicks_connected">Clicks Power Keyboard · Συνδεδεμένο · Slot %1$s</string>
-    <string name="keyboard_accessory_clicks_disconnected">Clicks Power Keyboard · Μη συνδεδεμένο</string>
+    <string name="keyboard_source_active">Εικονικό, Ενεργό</string>
+    <string name="keyboard_source_standby">Εικονικό, Αναμονή</string>
+    <string name="keyboard_source_device_bound">Δεσμευμένο στη συσκευή, Δεν εντοπίστηκε υποστηριζόμενη συσκευή</string>
+    <string name="keyboard_source_device_bound_detected">Δεσμευμένο στη συσκευή, Εντοπίστηκε</string>
+    <string name="keyboard_accessory_clicks_connected">Clicks Power Keyboard, Συνδεδεμένο, Slot %1$s</string>
+    <string name="keyboard_accessory_clicks_disconnected">Clicks Power Keyboard, Μη συνδεδεμένο</string>
     <string name="keyboard_custom_profiles_binding_description">Τα προσαρμοσμένα προφίλ μπορούν να δεσμευτούν σε αυτό το τηλέφωνο, σε συγκεκριμένη συσκευή εισαγωγής ή σε οποιοδήποτε εξωτερικό πληκτρολόγιο. Τα επιμελημένα προφίλ μπορούν να κλωνοποιηθούν ως πρότυπα.</string>
     <string name="custom_input_styles_description">Προσθέστε επιπλέον γλώσσες και διατάξεις πληκτρολογίου που δεν συνδέονται με το locale συστήματος</string>
     <string name="app_language_title">Γλώσσα εφαρμογής</string>
@@ -1546,7 +1548,7 @@ QWERTZ σε φυσικό QWERTY
     <string name="trackpad_debug_show_y_axis">Εμφάνιση άξονα Y</string>
     <string name="trackpad_debug_range_motion">InputDevice.MotionRange</string>
     <string name="trackpad_debug_range_display">Fallback οθόνης</string>
-    <string name="trackpad_debug_axis_value_third">%1$s = %2$.2f · τρίτο %3$d</string>
+    <string name="trackpad_debug_axis_value_third">%1$s = %2$.2f, τρίτο %3$d</string>
     <string name="trackpad_debug_axis_value">%1$s = %2$.2f</string>
     <string name="trackpad_swipe_threshold_title">Ευαισθησία σάρωσης trackpad</string>
     <string name="trackpad_swipe_threshold_description">Ρυθμίστε πόσο μακριά πρέπει να σαρώσετε προς τα πάνω για αποδοχή πρότασης.</string>
@@ -1583,8 +1585,8 @@ QWERTZ σε φυσικό QWERTY
     <string name="status_bar_buttons_section">Κουμπιά</string>
     <string name="slim_preview_suggestions">Προτάσεις</string>
     <string name="device_specific_interface_section">Διεπαφή συγκεκριμένης συσκευής</string>
-    <string name="titan2_elite_rounded_corners_title">Στρογγυλεμένες γωνίες Titan 2 Elite</string>
-    <string name="titan2_elite_rounded_corners_description">Κρατά τα στοιχεία ελέγχου Slim και εκτεταμένης γραμμής κατάστασης μέσα στις στρογγυλεμένες γωνίες οθόνης του Elite.</string>
+    <string name="titan2_elite_rounded_corners_title">Στρογγυλεμένες γωνίες οθόνης</string>
+    <string name="titan2_elite_rounded_corners_description">Κρατά τα στοιχεία ελέγχου Slim και εκτεταμένης γραμμής κατάστασης μέσα στις στρογγυλεμένες γωνίες οθόνης.</string>
     <string name="status_bar_slot_left">Αριστερό slot</string>
     <string name="status_bar_slot_right_1">Δεξί slot 1</string>
     <string name="status_bar_slot_right_2">Δεξί slot 2</string>
@@ -1628,6 +1630,8 @@ QWERTZ σε φυσικό QWERTY
     <string name="dynamic_variation_slot_count_description">Στόχος εμφάνισης %1$d δυναμικών καταχωρίσεων ανάμεσα στα κουμπιά γραμμής κατάστασης.</string>
     <string name="dynamic_variation_resize_to_content_title">Αλλαγή μεγέθους δυναμικών παραλλαγών</string>
     <string name="dynamic_variation_resize_to_content_description">Όταν είναι ενεργό, οι δυναμικές καταχωρίσεις γεμίζουν τη διαθέσιμη γραμμή με βάση το πόσες εμφανίζονται. Όταν είναι ανενεργό, οι καταχωρίσεις κρατούν το μέγεθος slot από τον slider και μένουν στοιχισμένες αριστερά.</string>
+    <string name="shared_row_variations_first_title">Παραλλαγές πριν από τις προτάσεις</string>
+    <string name="shared_row_variations_first_description">Εμφανίζει τις παραλλαγές του τελευταίου γράμματος αντί για προτάσεις λέξεων όσο υπάρχουν. Απενεργοποιημένο: εμφανίζονται μόνο όταν δεν υπάρχουν προτάσεις.</string>
     <string name="modifier_indicators_title">Ενδείξεις τροποποιητών</string>
     <string name="modifier_indicators_description">Επιλέξτε πού εμφανίζεται η κατάσταση Shift, Ctrl, Alt και SYM για το hardware πληκτρολόγιο.</string>
     <string name="modifier_indicators_bottom_strip">LED κάτω λωρίδας</string>
@@ -1714,6 +1718,9 @@ QWERTZ σε φυσικό QWERTY
     <string name="kw_text_input_backspace_start">backspace, διαγραφή γραμμής, αρχή κειμένου, delete line, start of text</string>
     <string name="kw_keyboards_devices_on_screen">πληκτρολόγιο οθόνης, software πληκτρολόγιο, virtual πληκτρολόγιο, on-screen keyboard, virtual keyboard</string>
     <string name="kw_on_screen_key_hints">ενδείξεις πλήκτρων, γωνιακές ετικέτες, παρατεταμένο πάτημα, Alt, SYM, δευτερεύοντες χαρακτήρες</string>
+    <string name="auto_space_after_suggestion_title">Κενό μετά από προτάσεις</string>
+    <string name="auto_space_after_suggestion_description">Αυτόματη προσθήκη κενού μετά την αποδοχή μιας προτεινόμενης λέξης.</string>
+    <string name="kw_text_input_auto_space_after_suggestion">πρόταση, προτάσεις, κενό, διάστημα, λέξη, κόμμα, στίξη</string>
     <string name="kw_keyboards_devices_built_in">ενσωματωμένα πληκτρολόγια, διατάξεις, hardware, προφίλ, built-in keyboards, layouts, profiles</string>
     <string name="kw_keyboards_devices_accessories">αξεσουάρ, clicks, θήκη, accessories, cover</string>
     <string name="kw_auto_correction_languages">διάταξη πληκτρολογίου, γλώσσες εισαγωγής, διατάξεις, λεξικά, ανά γλώσσα, keyboard layout, input languages, dictionaries</string>
@@ -1776,8 +1783,6 @@ QWERTZ σε φυσικό QWERTY
     <string name="kw_screen_trackpad">trackpad, δρομέας, σύρσιμο, οθόνη αφής, πλήκτρο διαστήματος, παρατεταμένο πάτημα, βέλη, επιλογή, cursor, swipe</string>
     <string name="kw_screen_trackpad_terminal_apps">τερματικό, SSH, Termux, κέλυφος, βέλη, εφαρμογές, χωρίς πεδίο κειμένου, terminal, arrow keys</string>
     <!-- djb/sym-shortcuts: Sym+C/V/X/A edit shortcuts toggle -->
-    <string name="sym_edit_shortcuts_title">Sym+C/V/X/A: αντιγραφή, επικόλληση, αποκοπή, επιλογή όλων</string>
-    <string name="sym_edit_shortcuts_description">Σε πεδίο κειμένου, το Sym με C, V, X ή A επεξεργάζεται το κείμενο αντί να πληκτρολογεί σύμβολο ή να ανοίγει εφαρμογή. Όταν είναι ανενεργό, αυτοί οι τέσσερις συνδυασμοί επιστρέφουν στο επίπεδο SYM.</string>
     <string name="key_remap_section_title">Αντιστοίχιση πλήκτρων</string>
     <string name="key_remap_swap_shift_right_enter_title">Εναλλαγή δεξιού Shift και Enter</string>
     <string name="key_remap_swap_shift_right_enter_summary">Το δεξί πλήκτρο Shift πληκτρολογεί Enter και το πλήκτρο Enter λειτουργεί ως Shift.</string>
@@ -1820,4 +1825,41 @@ QWERTZ σε φυσικό QWERTY
     <string name="kaomoji_placement_off">Ανενεργό</string>
     <string name="emoji_picker_extras_title">Σύμβολα κειμένου και καομότζι στον επιλογέα emoji</string>
     <!-- Sym+C/V/X/A edit shortcuts toggle -->
+    <string name="sym_edit_shortcuts_title">Sym+C/V/X/A: αντιγραφή, επικόλληση, αποκοπή, επιλογή όλων</string>
+    <string name="sym_edit_shortcuts_description">Σε πεδίο κειμένου, το Sym με C, V, X ή A επεξεργάζεται το κείμενο αντί να πληκτρολογεί σύμβολο ή να ανοίγει εφαρμογή. Όταν είναι ανενεργό, αυτοί οι τέσσερις συνδυασμοί επιστρέφουν στο επίπεδο SYM.</string>
+    <string name="auto_correct_section_suggestions">Προτάσεις</string>
+    <string name="auto_correct_starter_words_title">Λέξεις έναρξης</string>
+    <string name="auto_correct_starter_words_description">Προτείνει συνηθισμένες λέξεις σε κενό πεδίο και μετά από πρόταση. Χωρίς εξατομίκευση προέρχονται μόνο από το λεξικό.</string>
+    <string name="auto_correct_keyboard_bar_link_description">Επιλέξτε πού εμφανίζονται οι προτάσεις στη γραμμή πληκτρολογίου.</string>
+    <string name="kw_auto_correction_starter_words">λέξεις έναρξης, κενό πεδίο, νέα πρόταση, πρώτη λέξη, συνηθισμένες λέξεις, λεξικό, προτάσεις</string>
+    <string name="app_appearance_settings_fullscreen_title">Ρυθμίσεις σε πλήρη οθόνη</string>
+    <string name="app_appearance_settings_fullscreen_description">Αποκρύπτει τη γραμμή κατάστασης στις ρυθμίσεις. Ο τίτλος της σελίδας και οι ενέργειες χρησιμοποιούν την επάνω γραμμή. Σύρετε προς τα κάτω από το επάνω άκρο για να εμφανιστεί προσωρινά η γραμμή κατάστασης.</string>
+    <string name="kw_app_appearance_settings_fullscreen">πλήρης οθόνη, γραμμή κατάστασης, απόκρυψη, κεφαλίδα, εγκοπή, οπή κάμερας</string>
+    <string name="settings_search_close">Κλείσιμο αναζήτησης</string>
+    <string name="keyboard_backlight_section_title">Φωτισμός πληκτρολογίου</string>
+    <string name="keyboard_backlight_follows_display_title">Ο φωτισμός ακολουθεί την οθόνη</string>
+    <string name="keyboard_backlight_follows_display_description">Κρατά τον φωτισμό του πληκτρολογίου αναμμένο μέχρι να σβήσει η οθόνη και τον ανάβει ξανά με την οθόνη. Χρησιμοποιεί τη ρύθμιση της συσκευής· το Plektra δεν εκτελείται στο παρασκήνιο γι’ αυτό.</string>
+    <string name="keyboard_backlight_state_reading">Ανάγνωση της ρύθμισης της συσκευής…</string>
+    <string name="keyboard_backlight_state_unknown">Άγνωστη τρέχουσα κατάσταση</string>
+    <string name="keyboard_backlight_state_on">Ενεργό: ο φωτισμός μένει αναμμένος μέχρι να σβήσει η οθόνη</string>
+    <string name="keyboard_backlight_state_off_timeout">Ανενεργό: ο φωτισμός σβήνει μετά από %1$s s</string>
+    <string name="keyboard_backlight_state_off_light_disabled">Ανενεργό: ο φωτισμός του πληκτρολογίου είναι σβηστός</string>
+    <string name="keyboard_backlight_read_at">%1$s (ανάγνωση στις %2$s)</string>
+    <string name="keyboard_backlight_last_read">%1$s (τελευταία ανάγνωση %2$s· μπορεί να έχει αλλάξει)</string>
+    <string name="keyboard_backlight_shizuku_not_running">Εκκινήστε το Shizuku για να διαβάσετε και να αλλάξετε αυτή τη ρύθμιση.</string>
+    <string name="keyboard_backlight_shizuku_not_authorized">Επιτρέψτε το Plektra στο Shizuku για να διαβάσετε και να αλλάξετε αυτή τη ρύθμιση.</string>
+    <string name="keyboard_backlight_shizuku_allow">Να επιτρέπεται στο Shizuku</string>
+    <string name="keyboard_backlight_check_again">Νέος έλεγχος</string>
+    <string name="keyboard_backlight_open_system_settings">Ρυθμίσεις φωτισμού συστήματος</string>
+    <string name="keyboard_backlight_system_settings_unavailable">Οι ρυθμίσεις φωτισμού συστήματος δεν είναι διαθέσιμες.</string>
+    <string name="keyboard_backlight_firmware_changed">Το σύστημα ενημερώθηκε. Το Plektra αλλάζει αυτή τη ρύθμιση μόνο σε επαληθευμένο υλικολογισμικό. Για απενεργοποίηση, επιλέξτε χρόνο στις ρυθμίσεις φωτισμού συστήματος.</string>
+    <string name="keyboard_backlight_restore_timeout">Η απενεργοποίηση επαναφέρει τον προηγούμενο χρόνο των %1$s s.</string>
+    <string name="keyboard_backlight_restore_light_off">Η απενεργοποίηση σβήνει ξανά τον φωτισμό του πληκτρολογίου, όπως πριν.</string>
+    <string name="keyboard_backlight_outcome_no_original">Το Plektra δεν έχει προηγούμενο χρόνο για επαναφορά. Επιλέξτε έναν στις ρυθμίσεις φωτισμού συστήματος.</string>
+    <string name="keyboard_backlight_outcome_unrestorable">Ο τρέχων χρόνος δεν θα μπορούσε να επανέλθει ακριβώς αργότερα, οπότε δεν άλλαξε τίποτα.</string>
+    <string name="keyboard_backlight_outcome_service_unverified">Η υπηρεσία φωτισμού του κατασκευαστή δεν αντιστοιχεί στην επαληθευμένη έκδοση, οπότε δεν άλλαξε τίποτα.</string>
+    <string name="keyboard_backlight_outcome_read_failed">Δεν ήταν δυνατή η ανάγνωση της ρύθμισης φωτισμού, οπότε δεν άλλαξε τίποτα.</string>
+    <string name="keyboard_backlight_outcome_record_failed">Δεν ήταν δυνατή η ενημέρωση του αποθηκευμένου χρόνου.</string>
+    <string name="keyboard_backlight_outcome_write_failed">Η συσκευή δεν δέχτηκε την αλλαγή.</string>
+    <string name="keyboard_backlight_outcome_uncertain">Δεν ήταν δυνατή η επιβεβαίωση της αλλαγής, η οποία μπορεί ακόμη να εφαρμοστεί. Ο προηγούμενος χρόνος παραμένει αποθηκευμένος. Επανεκκινήστε το τηλέφωνο πριν από άλλη αλλαγή.</string>
 </resources>

@@ -15,6 +15,8 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import rocks.pkb.plektra.R
 import rocks.pkb.plektra.SettingsManager
+import rocks.pkb.plektra.share.ShareClipboardCache
+import kotlin.concurrent.thread
 
 /**
  * Connects the Android clipboard and the history UI to [ClipboardHistory].
@@ -121,11 +123,34 @@ class ClipboardHistoryManager internal constructor(
     }
 
     override fun onPrimaryClipChanged() {
+        releaseReplacedShareCopies()
         if (!isEnabled || !isHistoryAccessible()) return
         fetchPrimaryClip()
     }
 
+    /** Files the share target placed on the clipboard are only kept while they are the current clip. */
+    private fun releaseReplacedShareCopies() {
+        if (!ShareClipboardCache.hasCopies(context)) return
+        val clipboard = clipboardManager
+        thread(name = "share-clipboard-prune") {
+            // A null clip is unknown (no access, locked device): then only expired copies go.
+            runCatching { ShareClipboardCache.prune(context) { clipboard.primaryClip } }
+        }
+    }
+
+    /**
+     * A clip that can't be read (the app that copied it denies its content, or the clipboard
+     * service fails) is skipped and logged: this runs for every copy, in the keyboard's process.
+     */
     private fun fetchPrimaryClip() {
+        try {
+            readPrimaryClip()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Skipped a clip that couldn't be read (${e.javaClass.simpleName})")
+        }
+    }
+
+    private fun readPrimaryClip() {
         if (!isHistoryAccessible()) return
         val clipData = clipboardManager.primaryClip ?: return
         val sensitive = clipData.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true

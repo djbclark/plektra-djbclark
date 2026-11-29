@@ -47,6 +47,7 @@ import rocks.pkb.plektra.inputmethod.statusbar.StatusBarButtonStyles
 /**
  * Renders up to three suggestions with configurable menu buttons on the left/right edges.
  * Menu buttons can keep the row visible when suggestions are unavailable or disabled.
+ * In a combined row it renders character variations instead, see [VariationSlots].
  */
 class FullSuggestionsBar(
     private val context: Context,
@@ -55,6 +56,8 @@ class FullSuggestionsBar(
 ) {
 
     companion object {
+        internal const val SUGGESTION_PADDING_DP = 12f
+        internal const val SHARED_ROW_SUGGESTION_PADDING_DP = 4f
         private val PRESSED_BLUE = Color.rgb(100, 150, 255) // Align with variation bar press state
         private val DEFAULT_SUGGESTION_COLOR = Color.argb(100, 17, 17, 17)
         private const val FLASH_DURATION_MS = 160L
@@ -80,6 +83,8 @@ class FullSuggestionsBar(
     private var lastMinimalUiActive: Boolean? = null
     private var lastSlots: List<String?> = emptyList()
     private var lastSuggestionsBold: Boolean? = null
+    private var lastAddWordButtonEnabled: Boolean? = null
+    private var lastAddWordCandidate: String? = null
     private var lastTextScale: Float? = null
     private var assets: AssetManager? = null
     private var imeServiceClass: Class<*>? = null
@@ -95,6 +100,7 @@ class FullSuggestionsBar(
     }
     private val suggestionButtons: MutableList<TextView> = mutableListOf()
     private var previewOnly = false
+    private var variationSlots: VariationSlots? = null
     private var continuousSpeechPreview = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var reenableSuggestionsAccessibilityRunnable: Runnable? = null
@@ -216,6 +222,9 @@ class FullSuggestionsBar(
                     if (hamburgerMenuView == null) {
                         hamburgerMenuView = HamburgerMenuView(context, buttonRegistry).apply {
                             themeOverride = this@FullSuggestionsBar.themeOverride
+                            rowButtonMetrics = {
+                                HamburgerMenuView.RowButtonMetrics(minimalButtonSizePx(), chromeSpacingPx())
+                            }
                         }
                     }
                 }
@@ -330,15 +339,19 @@ class FullSuggestionsBar(
     val hasMenuButtons: Boolean
         get() = showMinimalUiButtons && configuredMenuButtons().isNotEmpty()
 
-    private fun configuredMenuButtons() = if (lastMinimalUiActive == true) {
-        renderingRegistry.getEnabledSlimButtons(context)
-    } else {
-        renderingRegistry.getEnabledButtons(context)
+    /** Only the IME switcher, for surfaces whose other buttons are not shown. */
+    private var imeSwitcherOnly: Boolean = false
+
+    private fun configuredMenuButtons() = when {
+        imeSwitcherOnly -> listOf(StatusBarButtonRegistry.IME_SWITCHER)
+        lastMinimalUiActive == true -> renderingRegistry.getEnabledSlimButtons(context)
+        else -> renderingRegistry.getEnabledButtons(context)
     }
 
-    fun setContentEnabled(suggestions: Boolean, menuButtons: Boolean) {
+    fun setContentEnabled(suggestions: Boolean, menuButtons: Boolean, imeSwitcherOnly: Boolean = false) {
         contentEnabled = suggestions
-        showMinimalUiButtons = menuButtons
+        this.imeSwitcherOnly = imeSwitcherOnly && !menuButtons
+        showMinimalUiButtons = menuButtons || this.imeSwitcherOnly
         renderMinimalUiButtons()
         if (!suggestions && !hasMenuButtons) {
             hamburgerMenuView?.hide()
@@ -370,6 +383,7 @@ class FullSuggestionsBar(
         actionCandidate = null
         actionSlots = emptyList()
         lastSlots = emptyList()
+        lastAddWordCandidate = null
     }
 
     fun update(
@@ -388,9 +402,21 @@ class FullSuggestionsBar(
         onSuggestionSelectedOverride: ((Int, String) -> Unit)? = null,
         reserveEmptyRow: Boolean = false,
         displayOnly: Boolean = false,
-        continuousPreview: Boolean = false
+        continuousPreview: Boolean = false,
+        variations: VariationSlots? = null
     ) {
+        if (currentInputConnection !== inputConnection) {
+            // Click listeners commit through the connection they were bound with.
+            lastSlots = emptyList()
+        }
         currentInputConnection = inputConnection
+        if (variationSlots != variations) {
+            // Labels can match across content kinds; their click bindings differ.
+            variationSlots = variations
+            lastSlots = emptyList()
+            actionCandidate = null
+            actionSlots = emptyList()
+        }
         if (previewOnly != displayOnly || continuousSpeechPreview != (displayOnly && continuousPreview)) {
             previewOnly = displayOnly
             continuousSpeechPreview = displayOnly && continuousPreview
@@ -410,8 +436,14 @@ class FullSuggestionsBar(
             lastSuggestionsBold = suggestionsBold
             lastSlots = emptyList()
         }
+        val addWordButtonEnabled = SettingsManager.getSuggestionsAddWordButtonEnabled(context)
+        if (lastAddWordButtonEnabled != addWordButtonEnabled) {
+            lastAddWordButtonEnabled = addWordButtonEnabled
+            lastSlots = emptyList()
+        }
+        val effectiveAddWordCandidate = if (addWordButtonEnabled) addWordCandidate else null
         val canShowSuggestions = contentEnabled && shouldShow && !shouldDisableSuggestions &&
-            (suggestions.isNotEmpty() || !addWordCandidate.isNullOrBlank())
+            (suggestions.isNotEmpty() || !effectiveAddWordCandidate.isNullOrBlank())
         if (!canShowSuggestions && !hasMenuButtons && !reserveEmptyRow) {
             cancelPendingSuggestionsAccessibilityEnable()
             suggestionButtons.clear()
@@ -420,6 +452,7 @@ class FullSuggestionsBar(
             bar.removeAllViews()
             renderMinimalUiButtons()
             lastSlots = emptyList()
+            lastAddWordCandidate = null
             lastAnnouncedSlots = emptyList()
             actionCandidate = null
             actionSlots = emptyList()
@@ -438,6 +471,7 @@ class FullSuggestionsBar(
             bar.visibility = View.GONE
             bar.removeAllViews()
             lastSlots = emptyList()
+            lastAddWordCandidate = null
             lastAnnouncedSlots = emptyList()
             actionCandidate = null
             actionSlots = emptyList()
@@ -449,22 +483,27 @@ class FullSuggestionsBar(
         // Only the labels and actions change; the row must never disappear between updates.
         val slots = when {
             !canShowSuggestions -> listOf(null, null, null)
+            variations != null -> List(variations.slotCount) { suggestions.getOrNull(it) }
             continuousSpeechPreview -> listOf(suggestions.firstOrNull())
             previewOnly -> List(3) { suggestions.getOrNull(it) }
-            else -> buildSlots(suggestions, addWordCandidate)
+            else -> buildSlots(suggestions, effectiveAddWordCandidate)
         }
         applySuggestionsAccessibilityThrottle(slots)
         if (actionCandidate != null && slots != actionSlots) {
             actionCandidate = null
             actionSlots = emptyList()
         }
-        if (actionCandidate == null && slots == lastSlots && bar.childCount > 0) {
+        if (actionCandidate == null &&
+            slots == lastSlots &&
+            effectiveAddWordCandidate == lastAddWordCandidate &&
+            bar.childCount > 0
+        ) {
             bar.visibility = View.VISIBLE
             bar.alpha = 1f
             frame.alpha = 1f
             for (index in 0 until bar.childCount) {
                 bar.getChildAt(index).alpha = 1f
-                bar.getChildAt(index).visibility = View.VISIBLE
+                bar.getChildAt(index).visibility = slotVisibility(slots.getOrNull(index))
             }
             return
         }
@@ -475,7 +514,7 @@ class FullSuggestionsBar(
             inputConnection,
             listener,
             shouldDisableSuggestions,
-            addWordCandidate,
+            effectiveAddWordCandidate,
             onAddUserWord,
             onAddUserWordSubstitutionRequested,
             onSuggestionCommitted,
@@ -485,6 +524,7 @@ class FullSuggestionsBar(
             onSuggestionSelectedOverride
         )
         lastSlots = slots
+        lastAddWordCandidate = effectiveAddWordCandidate
     }
 
     fun showPreview(suggestions: List<String>, showStatusButton: Boolean = false) {
@@ -700,13 +740,21 @@ class FullSuggestionsBar(
         val maxTextSp = (14f * heightScale).coerceIn(12f, 20f).toInt()
         val minTextSp = (7f * heightScale).coerceIn(7f, 12f).toInt()
         val padV = dpToPx(3f * heightScale)
-        val padH = dpToPx(12f)
+        // Menu buttons in the same row leave each word slot little width; wide side padding
+        // would shrink even short words to the minimum text size.
+        val padH = when {
+            variationSlots != null -> 0
+            hasMenuButtons -> dpToPx(SHARED_ROW_SUGGESTION_PADDING_DP)
+            else -> dpToPx(SUGGESTION_PADDING_DP)
+        }
 
-        val addOnly = addWordCandidate != null &&
+        val addOnly = variationSlots == null && addWordCandidate != null &&
             slots[0]?.equals(addWordCandidate, ignoreCase = true) == true &&
             slots[1] == null &&
             slots[2] == null
-        val slotOrder = if (continuousSpeechPreview) {
+        val slotOrder = if (variationSlots != null) {
+            slots
+        } else if (continuousSpeechPreview) {
             listOf(slots.firstOrNull())
         } else if (addOnly) {
             listOf(slots[0])
@@ -756,9 +804,10 @@ class FullSuggestionsBar(
                 setCompoundDrawables(null, null, null, null)
                 contentDescription = null
                 alpha = 1f
+                visibility = slotVisibility(suggestion)
                 text = if (suggestion != null)
                     CasingHelper.applyCasing(suggestion, currentWord, forceLeadingCapital)
-                else suggestion ?: ""
+                else ""
                 gravity = if (continuousSpeechPreview) Gravity.CENTER_VERTICAL or Gravity.END else Gravity.CENTER
                 KeyboardBarTypography.applyAutoSize(this, minTextSp, maxTextSp)
                 if (continuousSpeechPreview) {
@@ -793,7 +842,11 @@ class FullSuggestionsBar(
                         }
                     } else if (addWordCandidate != null && suggestion.equals(addWordCandidate, ignoreCase = true)) {
                         val addDrawable = androidx.core.content.ContextCompat.getDrawable(context, android.R.drawable.ic_input_add)?.mutate()
-                        addDrawable?.setTint(Color.YELLOW)
+                        addDrawable?.setTint(rocks.pkb.plektra.inputmethod.ui.AddWordIconColor.resolve(
+                            surface = themeOverride?.suggestion ?: DEFAULT_SUGGESTION_COLOR,
+                            accent = themeOverride?.accent,
+                            text = themeOverride?.textAndIcons ?: Color.WHITE
+                        ))
                         addDrawable?.setBounds(0, 0, dpToPx(18f), dpToPx(18f))
                         setCompoundDrawables(null, null, addDrawable, null)
                         compoundDrawablePadding = dpToPx(6f)
@@ -945,6 +998,10 @@ class FullSuggestionsBar(
         val onClick: () -> Unit
     )
 
+    /** An unused variation slot keeps its width, like the separate variations row. */
+    private fun slotVisibility(slot: String?): Int =
+        if (variationSlots != null && slot == null) View.INVISIBLE else View.VISIBLE
+
     private fun buildSlots(suggestions: List<String>, addWordCandidate: String?): List<String?> {
         val s0 = suggestions.getOrNull(0)
         val s1 = suggestions.getOrNull(1)
@@ -1060,3 +1117,9 @@ class FullSuggestionsBar(
         ).toInt()
     }
 }
+
+/**
+ * Character variations in a combined row: all [slotCount] slots in their own order, without the
+ * ranking and three-slot limit of word suggestions. [dynamic] distinguishes the commit behaviour.
+ */
+data class VariationSlots(val slotCount: Int, val dynamic: Boolean)
