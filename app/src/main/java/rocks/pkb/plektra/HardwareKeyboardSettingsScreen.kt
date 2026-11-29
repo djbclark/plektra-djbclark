@@ -299,7 +299,7 @@ private fun HardwareKeyboardListScreen(
                 DeviceSpecific.supportsUserKeyRemap(it, profile)
             }
             if (supportedKeyRemaps.isNotEmpty()) {
-                HardwareKeyboardSectionDivider(stringResource(R.string.key_remap_section_title))
+                SettingsSectionDivider(stringResource(R.string.key_remap_section_title))
                 supportedKeyRemaps.forEach { option ->
                     HardwareKeyRemapSwitchRow(option)
                 }
