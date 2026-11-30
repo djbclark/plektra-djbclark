@@ -272,6 +272,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".qa"
+            manifestPlaceholders["appLabel"] = "Plektra QA"
+            manifestPlaceholders["imeLabel"] = "Plektra QA"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(
