@@ -58,7 +58,9 @@ jobs:
           fi
 
       - name: Checkout peer relay (read-only)
+        id: peer_checkout
         if: ${{ steps.peer.outputs.enabled == 'true' }}
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: djbclark/plektra-secrets
@@ -67,7 +69,7 @@ jobs:
 
       - name: Install SecretSpec peer tooling
         id: peer_install
-        if: ${{ steps.peer.outputs.enabled == 'true' }}
+        if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -84,7 +86,7 @@ jobs:
 
       - name: Materialize Nightly signing from peer store
         id: peer_materialize
-        if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_install.outcome == 'success' }}
+        if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' && steps.peer_install.outcome == 'success' }}
         continue-on-error: true
         env:
           SECRETSPEC_PEER_IDENTITY: ${{ secrets.SECRETSPEC_PEER_IDENTITY }}
