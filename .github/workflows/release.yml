@@ -1,3 +1,5 @@
+# Stable signing stays on Actions secrets / PIV. Peer pilot covers Nightly + speech
+# only (see docs/secretspec-peer-pilot.md). Do not delete these secrets in Phase 3.
 name: Android Release
 
 on:

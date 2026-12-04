@@ -2,6 +2,11 @@
 
 Run scripts from the repository root.
 
+Shared speech and Nightly signing secrets use SecretSpec (`secretspec.toml`,
+`docs/secretspec-peer-pilot.md`). Prefer `secretspec run --profile …` so the
+environment is populated before these scripts run. GitHub Actions secrets remain
+a Nightly fallback until the peer store carries real releases.
+
 ## Nightly
 
 Create CalVer metadata:

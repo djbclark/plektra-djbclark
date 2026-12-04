@@ -1,3 +1,5 @@
+# Play upload keystore stays on Actions secrets. Peer pilot does not cover Play
+# (see docs/secretspec-peer-pilot.md).
 name: Google Play bundles
 
 on:

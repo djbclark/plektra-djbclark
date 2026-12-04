@@ -11,6 +11,7 @@ if [ -z "$BASE_VERSION" ]; then
 fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Prefer env from `secretspec run --profile nightly`. Optional local file is a pilot fallback.
 NIGHTLY_SECRETS_FILE="${NIGHTLY_SECRETS_FILE:-$ROOT_DIR/release/nightly-secrets.env}"
 KEYSTORE_PROPS_FILE="$ROOT_DIR/release/keystore.properties"
 VERSION_INFO="$("$ROOT_DIR/scripts/nightly-version.sh" "$BASE_VERSION")"
@@ -69,6 +70,7 @@ first_non_empty_prop() {
 }
 
 configure_nightly_signing_env() {
+  # Already populated by secretspec run / CI / prior export.
   if [ -n "${PLEKTRA_NIGHTLY_KEYSTORE_PATH:-}" ] &&
     [ -n "${PLEKTRA_NIGHTLY_KEYSTORE_PASSWORD:-}" ] &&
     [ -n "${PLEKTRA_NIGHTLY_KEY_ALIAS:-}" ] &&
@@ -76,11 +78,18 @@ configure_nightly_signing_env() {
     return
   fi
 
-  if [ -f "$NIGHTLY_SECRETS_FILE" ]; then
-    set -a
-    # shellcheck disable=SC1090
-    source "$NIGHTLY_SECRETS_FILE"
-    set +a
+  # Materialize jks + upsert Nightly props only (preserves stable/play keys).
+  # ci-load-nightly-secrets.sh fills missing vars from an optional file without
+  # overwriting values already present in the environment.
+  if [ -n "${PLEKTRA_NIGHTLY_KEYSTORE_B64:-}" ] || [ -f "$NIGHTLY_SECRETS_FILE" ]; then
+    if [ -f "$NIGHTLY_SECRETS_FILE" ]; then
+      bash "$ROOT_DIR/scripts/ci-load-nightly-secrets.sh" "$NIGHTLY_SECRETS_FILE" >/dev/null || true
+    elif [ -n "${PLEKTRA_NIGHTLY_KEYSTORE_B64:-}" ] &&
+      [ -n "${PLEKTRA_NIGHTLY_KEYSTORE_PASSWORD:-}" ] &&
+      [ -n "${PLEKTRA_NIGHTLY_KEY_ALIAS:-}" ] &&
+      [ -n "${PLEKTRA_NIGHTLY_KEY_PASSWORD:-}" ]; then
+      bash "$ROOT_DIR/scripts/ci-load-nightly-secrets.sh" >/dev/null
+    fi
   fi
 
   bash "$ROOT_DIR/scripts/materialize-signing-keystores.sh" "$KEYSTORE_PROPS_FILE" >/dev/null || true

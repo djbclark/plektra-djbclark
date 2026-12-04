@@ -43,14 +43,106 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x ./gradlew
 
-      - name: Decode nightly keystore
+      # Peer path (optional): when SECRETSPEC_PEER_IDENTITY is configured, load
+      # Nightly signing from peer://plektra via the private git relay. Actions
+      # PLEKTRA_NIGHTLY_* secrets remain the fallback until the store carries releases.
+      - name: Detect SecretSpec peer CI identity
+        id: peer
+        env:
+          SECRETSPEC_PEER_IDENTITY: ${{ secrets.SECRETSPEC_PEER_IDENTITY }}
+        run: |
+          if [ -n "${SECRETSPEC_PEER_IDENTITY:-}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Pin SecretSpec to the Phase 2 merge (reviewed). Do not follow mutable sudo-main.
+      # Clone the private relay outside GITHUB_WORKSPACE (actions/checkout paths are workspace-relative).
+      - name: Checkout peer relay (read-only, outside app workspace)
+        id: peer_checkout
+        if: ${{ steps.peer.outputs.enabled == 'true' }}
+        continue-on-error: true
+        env:
+          PLEKTRA_SECRETS_RELAY_TOKEN: ${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLEKTRA_SECRETS_RELAY_TOKEN:-}" ]; then
+            echo "PLEKTRA_SECRETS_RELAY_TOKEN is empty; falling back to Actions Nightly secrets." >&2
+            exit 1
+          fi
+          dest="$RUNNER_TEMP/plektra-secrets-relay"
+          rm -rf "$dest"
+          git clone --depth 1 \
+            "https://x-access-token:${PLEKTRA_SECRETS_RELAY_TOKEN}@github.com/djbclark/plektra-secrets.git" \
+            "$dest"
+
+      - name: Install SecretSpec peer tooling (pinned commit)
+        id: peer_install
+        if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          # frdminc/sudo-secretspec@f14c2602 — Phase 2 peer provider merge (PR #38).
+          SUDO_SECRETSPEC_PIN: f14c2602a3b54269638e7889acd7dc016c5b7313
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          # shellcheck disable=SC1091
+          source "$HOME/.cargo/env"
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev pkg-config
+          mkdir -p "$RUNNER_TEMP/sudo-secretspec"
+          git -C "$RUNNER_TEMP/sudo-secretspec" init
+          git -C "$RUNNER_TEMP/sudo-secretspec" remote add origin https://github.com/frdminc/sudo-secretspec.git
+          git -C "$RUNNER_TEMP/sudo-secretspec" fetch --depth 1 origin "$SUDO_SECRETSPEC_PIN"
+          git -C "$RUNNER_TEMP/sudo-secretspec" checkout --force FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/sudo-secretspec" rev-parse HEAD)" = "$SUDO_SECRETSPEC_PIN"
+          cargo install --locked --path "$RUNNER_TEMP/sudo-secretspec/secretspec" --root "$HOME/.local"
+          cargo install --locked --path "$RUNNER_TEMP/sudo-secretspec/secretspec-peer" --root "$HOME/.local"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/secretspec-peer" setup --executable "$HOME/.local/bin/secretspec-peer"
+
+      - name: Materialize Nightly signing from peer store
+        id: peer_materialize
+        if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' && steps.peer_install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          SECRETSPEC_PEER_IDENTITY: ${{ secrets.SECRETSPEC_PEER_IDENTITY }}
+          # Relay and secret materialization stay outside the app checkout so a
+          # compromised secretspec binary cannot rewrite sources before signing.
+          SECRETSPEC_PEER_RELAY: dir:${{ runner.temp }}/plektra-secrets-relay
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}@github.com/.insteadOf
+          GIT_CONFIG_VALUE_0: git@github.com:
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          work="$RUNNER_TEMP/nightly-secrets-work"
+          mkdir -p "$work/scripts" "$work/release"
+          cp secretspec.toml "$work/secretspec.toml"
+          cp scripts/ci-load-nightly-secrets.sh "$work/scripts/ci-load-nightly-secrets.sh"
+          chmod +x "$work/scripts/ci-load-nightly-secrets.sh"
+          (
+            cd "$work"
+            secretspec run --profile nightly -- ./scripts/ci-load-nightly-secrets.sh
+          )
+          mkdir -p release
+          umask 077
+          cp "$work/release/plektra-nightly.jks" release/plektra-nightly.jks
+          cp "$work/release/keystore.properties" release/keystore.properties
+          rm -rf "$work"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Decode nightly keystore (Actions secrets fallback)
+        if: ${{ steps.peer.outputs.enabled != 'true' || steps.peer_materialize.outcome != 'success' }}
         env:
           PLEKTRA_NIGHTLY_KEYSTORE_B64: ${{ secrets.PLEKTRA_NIGHTLY_KEYSTORE_B64 }}
         run: |
           mkdir -p release
           echo "$PLEKTRA_NIGHTLY_KEYSTORE_B64" | base64 -d > release/plektra-nightly.jks
 
-      - name: Create nightly keystore.properties
+      - name: Create nightly keystore.properties (Actions secrets fallback)
+        if: ${{ steps.peer.outputs.enabled != 'true' || steps.peer_materialize.outcome != 'success' }}
         env:
           PLEKTRA_NIGHTLY_KEYSTORE_PASSWORD: ${{ secrets.PLEKTRA_NIGHTLY_KEYSTORE_PASSWORD }}
           PLEKTRA_NIGHTLY_KEY_ALIAS: ${{ secrets.PLEKTRA_NIGHTLY_KEY_ALIAS }}

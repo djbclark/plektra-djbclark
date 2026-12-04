@@ -20,6 +20,15 @@ class DebugDeviceTest(unittest.TestCase):
             path.write_text('# comment\nexport OPENAI_API_KEY="literal-$(do-not-run)#value"\n')
             self.assertEqual({'OPENAI_API_KEY': 'literal-$(do-not-run)#value'}, debug.read_env(path))
 
+    def test_process_environment_overrides_env_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / '.env'
+            path.write_text('OPENAI_API_KEY=from-file\nANDROID_SERIAL=file-device\n')
+            with patch.dict(debug.os.environ, {'OPENAI_API_KEY': 'from-secretspec'}, clear=False):
+                values = debug.merge_env(path)
+            self.assertEqual('from-secretspec', values['OPENAI_API_KEY'])
+            self.assertEqual('file-device', values['ANDROID_SERIAL'])
+
     def test_partial_key_import_does_not_set_provider_or_models(self):
         self.assertEqual({'openai_key': 'synthetic'}, debug.speech_payload({'OPENAI_API_KEY': 'synthetic'}))
 

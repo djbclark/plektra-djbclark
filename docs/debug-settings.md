@@ -49,13 +49,18 @@ The optional `--package` selects another installed Plektra debug variant. The re
 
 ## Import speech credentials
 
-Fill in `OPENROUTER_API_KEY` and `OPENAI_API_KEY` in the gitignored root `.env`. Keep the file readable only by your user. The remaining fields select the device, Nightly package, provider, models and pause length.
+Prefer shared keys from SecretSpec `peer://plektra` (see [SecretSpec peer pilot](secretspec-peer-pilot.md)):
 
 ```sh
-python3 scripts/setup-speech.py
+secretspec run --profile dev -- python3 scripts/setup-speech.py
 ```
 
-The script reads `.env` without executing it. It sends the keys over standard input into the debug app's private cache, then invokes `SpeechSetupReceiver`. The receiver encrypts both keys with Android Keystore, checks that it can read them back, and applies the selected speech settings. Neither command arguments nor output contain the keys. The receiver and script remove the transfer file after the attempt.
+Optional gitignored `.env` may still supply `ANDROID_SERIAL`, `ANDROID_PACKAGE`,
+or local key fallbacks during the pilot (`chmod 600`). Process environment
+values override `.env`. Remaining fields select the provider, models and pause
+length.
+
+The script reads the merged environment. It sends the keys over standard input into the debug app's private cache, then invokes `SpeechSetupReceiver`. The receiver encrypts both keys with Android Keystore, checks that it can read them back, and applies the selected speech settings. Neither command arguments nor output contain the keys. The receiver and script remove the transfer file after the attempt.
 
 This replaces the saved keys for both providers. The receiver exists only in debug builds and requires Android's `DUMP` permission. It does not validate account access or send audio to either provider.
 
