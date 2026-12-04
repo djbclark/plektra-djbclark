@@ -213,20 +213,31 @@ scripts/build-nightly-debug.sh 26.10
 
 To build and install on a connected device, add `--install --device <serial>`. Project structure and checks are in [Development](docs/development.md); maintainers use [Releasing](docs/releasing.md).
 
-For debug builds, copy `.env.example` to `.env`, run `chmod 600 .env`, and enter the speech API keys you use. Both `.env` and backups in `.local-work/device-backups/` are gitignored and contain private data. Build, back up the installed debug app, and install the update with:
+Shared speech keys and Nightly signing material use SecretSpec `peer://plektra`
+(see [SecretSpec peer pilot](docs/secretspec-peer-pilot.md)). Prefer:
 
 ```sh
-scripts/build-nightly-debug.sh 26.10 --install --backup --device <serial> --env .env
+secretspec run --profile dev -- python3 scripts/setup-speech.py --device <serial>
 ```
 
-For an explicit uninstall and reinstall, replace `--backup` with `--reinstall`. This includes a backup of the APK and app data, then restores app data, runtime permissions and keyboard selection. Android Keystore keys do not survive uninstalling: supply replacement keys in `.env` for every speech provider stored in the backup. Missing replacement keys prevent uninstallation. Use this path when replacing a debug build signed with a different key.
+Optional gitignored `.env` (from `.env.example`, `chmod 600`) may still hold
+`ANDROID_SERIAL` / `ANDROID_PACKAGE` or local key fallbacks during the pilot.
+Process environment from `secretspec run` overrides `.env`. Backups under
+`.local-work/device-backups/` are gitignored and contain private data. Build,
+back up the installed debug app, and install the update with:
+
+```sh
+scripts/build-nightly-debug.sh 26.10 --install --backup --device <serial>
+```
+
+For an explicit uninstall and reinstall, replace `--backup` with `--reinstall`. This includes a backup of the APK and app data, then restores app data, runtime permissions and keyboard selection. Android Keystore keys do not survive uninstalling: supply replacement keys in the environment (or `.env`) for every speech provider stored in the backup. Missing replacement keys prevent uninstallation. Use this path when replacing a debug build signed with a different key.
 
 To import keys without reinstalling, or back up and restore a debuggable app separately:
 
 ```sh
-python3 scripts/setup-speech.py --device <serial> --env .env
+secretspec run --profile dev -- python3 scripts/setup-speech.py --device <serial>
 python3 scripts/debug_device.py --device <serial> backup
-python3 scripts/debug_device.py --device <serial> --env .env restore <backup-directory>
+secretspec run --profile dev -- python3 scripts/debug_device.py --device <serial> restore <backup-directory>
 ```
 
 Restore requires the same package on the same device with a debuggable APK installed. Only supplied keys and optional speech settings are changed by the key import; omitted settings remain unchanged.

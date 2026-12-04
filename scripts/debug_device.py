@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Back up, restore and install debuggable Plektra packages.
 
-Examples (device/package default to .env):
-  python3 scripts/debug_device.py backup
+Examples (device/package default from the environment or optional .env):
+  secretspec run --profile dev -- python3 scripts/debug_device.py backup
   python3 scripts/debug_device.py install path/to/app-nightly-debug.apk
   python3 scripts/debug_device.py install path/to/app-nightly-debug.apk --reinstall
   python3 scripts/debug_device.py restore .local-work/device-backups/BACKUP
 
-Only --reinstall uninstalls the existing app. Restore/reinstall require .env
-replacement keys for all backed-up speech providers: Android Keystore keys cannot
-be restored from app files. Speech import verifies encrypted readback, without
-contacting cloud APIs. Backups contain APKs, credential/device app data and runtime
-permission/IME metadata; regenerable cache/code_cache directories are excluded.
+Prefer `secretspec run --profile dev` so speech keys come from peer://plektra.
+An optional gitignored `.env` may still supply ANDROID_SERIAL / ANDROID_PACKAGE
+and local fallbacks. Process environment values override `.env`.
+
+Only --reinstall uninstalls the existing app. Restore/reinstall require
+replacement keys in the environment (or .env) for all backed-up speech providers:
+Android Keystore keys cannot be restored from app files. Speech import verifies
+encrypted readback, without contacting cloud APIs. Backups contain APKs,
+credential/device app data and runtime permission/IME metadata; regenerable
+cache/code_cache directories are excluded.
 """
 import argparse
 from contextlib import contextmanager
@@ -30,6 +35,16 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = re.compile(r'rocks\.pkb\.plektra(?:\.unsovereign)?(?:\.nightly)?')
 PROVIDERS = {'OPENAI': 'OPENAI_API_KEY', 'OPENROUTER': 'OPENROUTER_API_KEY'}
+ENV_KEYS = (
+    'ANDROID_SERIAL',
+    'ANDROID_PACKAGE',
+    'OPENAI_API_KEY',
+    'OPENROUTER_API_KEY',
+    'SPEECH_PROVIDER',
+    'OPENAI_STT_MODEL',
+    'OPENROUTER_STT_MODEL',
+    'SPEECH_SILENCE_MS',
+)
 
 
 def read_env(path):
@@ -49,6 +64,16 @@ def read_env(path):
                 raise ValueError('Unterminated env value')
             value = value[1:-1]
         values[name.strip()] = value
+    return values
+
+
+def merge_env(path):
+    """Load optional .env, then overlay process environment (secretspec run wins)."""
+    values = read_env(path) if path and path.exists() else {}
+    for name in ENV_KEYS:
+        value = os.environ.get(name)
+        if value:
+            values[name] = value
     return values
 
 
@@ -96,7 +121,10 @@ def require_replacement_keys(archive, values):
         provider for provider, variable in PROVIDERS.items() if values.get(variable)
     }
     if missing:
-        raise ValueError('Reinstallation needs replacement keys in .env for: ' + ', '.join(sorted(missing)))
+        raise ValueError(
+            'Reinstallation needs replacement keys in the environment (or .env) for: '
+            + ', '.join(sorted(missing))
+        )
 
 
 class Device:
@@ -270,7 +298,7 @@ def arguments(description):
 
 
 def connection(args):
-    values = read_env(args.env) if args.env.exists() else {}
+    values = merge_env(args.env)
     return Device(args.device or values.get('ANDROID_SERIAL'),
                   args.package or values.get('ANDROID_PACKAGE', 'rocks.pkb.plektra.nightly')), values
 

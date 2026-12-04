@@ -94,6 +94,21 @@ helper does not submit a release for review or publish it. Do not edit the same
 app in Play Console during an API upload; console changes can invalidate API
 edits. The helper never retries a failed mutation automatically.
 
+## Shared secrets (peer pilot)
+
+Nightly keystore material and speech API keys are moving to SecretSpec
+`peer://plektra`. Operator steps, CI identities, and the human pilot checklist
+are in [secretspec-peer-pilot.md](secretspec-peer-pilot.md). Until the peer
+store has carried real releases, GitHub Actions `PLEKTRA_NIGHTLY_*` secrets
+remain the Nightly workflow fallback. PIV hardware keys stay out of any store.
+
+Local signed Nightly helper path once the store is populated:
+
+```sh
+secretspec run --profile nightly -- ./scripts/materialize-nightly-keystore.sh
+secretspec run --profile nightly -- ./scripts/build-nightly.sh 26.10
+```
+
 ## Preparing an unsigned Nightly
 
 Build the canonical release APK locally with a single UTC timestamp:
