@@ -57,20 +57,24 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout peer relay (read-only)
+      # Pin SecretSpec to the Phase 2 merge (reviewed). Do not follow mutable sudo-main.
+      - name: Checkout peer relay (read-only, outside app workspace)
         id: peer_checkout
         if: ${{ steps.peer.outputs.enabled == 'true' }}
         continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: djbclark/plektra-secrets
-          path: .secretspec-peer-relay
+          path: ${{ runner.temp }}/plektra-secrets-relay
           token: ${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}
 
-      - name: Install SecretSpec peer tooling
+      - name: Install SecretSpec peer tooling (pinned commit)
         id: peer_install
         if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
+        env:
+          # frdminc/sudo-secretspec@f14c2602 — Phase 2 peer provider merge (PR #38).
+          SUDO_SECRETSPEC_PIN: f14c2602a3b54269638e7889acd7dc016c5b7313
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
@@ -78,7 +82,12 @@ jobs:
           source "$HOME/.cargo/env"
           sudo apt-get update
           sudo apt-get install -y libsqlite3-dev pkg-config
-          git clone --depth 1 --branch sudo-main https://github.com/frdminc/sudo-secretspec.git "$RUNNER_TEMP/sudo-secretspec"
+          mkdir -p "$RUNNER_TEMP/sudo-secretspec"
+          git -C "$RUNNER_TEMP/sudo-secretspec" init
+          git -C "$RUNNER_TEMP/sudo-secretspec" remote add origin https://github.com/frdminc/sudo-secretspec.git
+          git -C "$RUNNER_TEMP/sudo-secretspec" fetch --depth 1 origin "$SUDO_SECRETSPEC_PIN"
+          git -C "$RUNNER_TEMP/sudo-secretspec" checkout --force FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/sudo-secretspec" rev-parse HEAD)" = "$SUDO_SECRETSPEC_PIN"
           cargo install --locked --path "$RUNNER_TEMP/sudo-secretspec/secretspec" --root "$HOME/.local"
           cargo install --locked --path "$RUNNER_TEMP/sudo-secretspec/secretspec-peer" --root "$HOME/.local"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -90,18 +99,29 @@ jobs:
         continue-on-error: true
         env:
           SECRETSPEC_PEER_IDENTITY: ${{ secrets.SECRETSPEC_PEER_IDENTITY }}
-          # Prefer the checked-out private relay as a dir: source when the CI
-          # identity / sync layer honors SECRETSPEC_PEER_RELAY; otherwise git:
-          # uses network with the relay token configured below.
-          SECRETSPEC_PEER_RELAY: dir:${{ github.workspace }}/.secretspec-peer-relay
+          # Relay and secret materialization stay outside the app checkout so a
+          # compromised secretspec binary cannot rewrite sources before signing.
+          SECRETSPEC_PEER_RELAY: dir:${{ runner.temp }}/plektra-secrets-relay
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}@github.com/.insteadOf
           GIT_CONFIG_VALUE_0: git@github.com:
         run: |
           set -euo pipefail
-          chmod +x ./scripts/ci-load-nightly-secrets.sh
           export PATH="$HOME/.local/bin:$PATH"
-          secretspec run --profile nightly -- ./scripts/ci-load-nightly-secrets.sh
+          work="$RUNNER_TEMP/nightly-secrets-work"
+          mkdir -p "$work/scripts" "$work/release"
+          cp secretspec.toml "$work/secretspec.toml"
+          cp scripts/ci-load-nightly-secrets.sh "$work/scripts/ci-load-nightly-secrets.sh"
+          chmod +x "$work/scripts/ci-load-nightly-secrets.sh"
+          (
+            cd "$work"
+            secretspec run --profile nightly -- ./scripts/ci-load-nightly-secrets.sh
+          )
+          mkdir -p release
+          umask 077
+          cp "$work/release/plektra-nightly.jks" release/plektra-nightly.jks
+          cp "$work/release/keystore.properties" release/keystore.properties
+          rm -rf "$work"
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: Decode nightly keystore (Actions secrets fallback)
