@@ -58,15 +58,24 @@ jobs:
           fi
 
       # Pin SecretSpec to the Phase 2 merge (reviewed). Do not follow mutable sudo-main.
+      # Clone the private relay outside GITHUB_WORKSPACE (actions/checkout paths are workspace-relative).
       - name: Checkout peer relay (read-only, outside app workspace)
         id: peer_checkout
         if: ${{ steps.peer.outputs.enabled == 'true' }}
         continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: djbclark/plektra-secrets
-          path: ${{ runner.temp }}/plektra-secrets-relay
-          token: ${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}
+        env:
+          PLEKTRA_SECRETS_RELAY_TOKEN: ${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLEKTRA_SECRETS_RELAY_TOKEN:-}" ]; then
+            echo "PLEKTRA_SECRETS_RELAY_TOKEN is empty; falling back to Actions Nightly secrets." >&2
+            exit 1
+          fi
+          dest="$RUNNER_TEMP/plektra-secrets-relay"
+          rm -rf "$dest"
+          git clone --depth 1 \
+            "https://x-access-token:${PLEKTRA_SECRETS_RELAY_TOKEN}@github.com/djbclark/plektra-secrets.git" \
+            "$dest"
 
       - name: Install SecretSpec peer tooling (pinned commit)
         id: peer_install
