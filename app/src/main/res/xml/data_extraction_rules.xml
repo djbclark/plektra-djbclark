@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+   Cloud backup uses selective includes of credential-encrypted domains only.
+   Device-protected Direct Boot paths are therefore omitted without excludes.
+   Device transfer defaults to everything, so Direct Boot paths are excluded there.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="device_sharedpref" path="direct_boot_keyboard_config.xml"/>
-        <exclude domain="device_file" path="direct_boot_files/"/>
         <!-- Include SharedPreferences for cloud backup, including Clicks snapshots and learned
              SOC calibration. Restored device values remain stale until GATT validates identity. -->
         <include domain="sharedpref" path="."/>
@@ -25,6 +28,7 @@
         <include domain="file" path="theme-images/"/>
     </cloud-backup>
     <device-transfer>
+        <!-- Default is transfer-all; keep Direct Boot and speech credentials off the wire. -->
         <exclude domain="device_sharedpref" path="direct_boot_keyboard_config.xml"/>
         <exclude domain="device_file" path="direct_boot_files/"/>
         <exclude domain="sharedpref" path="speech_credentials.xml"/>

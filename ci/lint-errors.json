@@ -11,24 +11,6 @@
       "count": 1
     },
     {
-      "id": "FullBackupContent",
-      "message": "`direct_boot_keyboard_config.xml` is not in an included path",
-      "files": [
-        "app/src/main/res/xml/backup_rules.xml"
-      ],
-      "source": "<exclude domain=\"device_sharedpref\" path=\"direct_boot_keyboard_config.xml\"/>",
-      "count": 1
-    },
-    {
-      "id": "FullBackupContent",
-      "message": "`direct_boot_keyboard_config.xml` is not in an included path",
-      "files": [
-        "app/src/main/res/xml/data_extraction_rules.xml"
-      ],
-      "source": "<exclude domain=\"device_sharedpref\" path=\"direct_boot_keyboard_config.xml\"/>",
-      "count": 1
-    },
-    {
       "id": "GestureBackNavigation",
       "message": "If intercepting back events, this should be handled through the registration of callbacks; see https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture",
       "files": [
@@ -115,7 +97,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"about_imprint_details\">Patrick Zauner\\nBurgkmairstr. 51\\n80686 München\\n\\nResponsible for content since 07.03.2026</string>",
+      "source": "<string name=\"about_imprint_details\">Patrick Zauner\\nBurgkmairstr. 51\\n80686 M\u00fcnchen\\n\\nResponsible for content since 07.03.2026</string>",
       "count": 1
     },
     {
@@ -241,7 +223,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"alt_binding_current_device\">Device SYM Layer · Current input source</string>",
+      "source": "<string name=\"alt_binding_current_device\">Device SYM Layer \u00b7 Current input source</string>",
       "count": 1
     },
     {
@@ -547,7 +529,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"app_enter_behaviour_manual_summary\">%1$s · %2$s</string>",
+      "source": "<string name=\"app_enter_behaviour_manual_summary\">%1$s \u00b7 %2$s</string>",
       "count": 1
     },
     {
@@ -628,7 +610,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"app_raw_mode_description\">In the apps you pick here, Plektra sends every keystroke as-is: no suggestions, no auto-correction, no capital at the start of a line, no full stop from a double space. Meant for terminals, SSH clients, code editors and anything else where a helpful correction turns a command into a typo — `ls -la` should never become `Ls -la.`</string>",
+      "source": "<string name=\"app_raw_mode_description\">In the apps you pick here, Plektra sends every keystroke as-is: no suggestions, no auto-correction, no capital at the start of a line, no full stop from a double space. Meant for terminals, SSH clients, code editors and anything else where a helpful correction turns a command into a typo \u2014 `ls -la` should never become `Ls -la.`</string>",
       "count": 1
     },
     {
@@ -655,7 +637,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"app_raw_mode_webapk_note\">Web app — types inside %1$s, so %1$s is excluded too</string>",
+      "source": "<string name=\"app_raw_mode_webapk_note\">Web app \u2014 types inside %1$s, so %1$s is excluded too</string>",
       "count": 1
     },
     {
@@ -781,7 +763,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"auto_space_punctuation_help_text\">“Remove before” removes only a space automatically inserted by Plektra, not one you typed manually.\\n\\n“Before next text” defers the space until more text is typed. Enter or Send therefore leaves no trailing space.</string>",
+      "source": "<string name=\"auto_space_punctuation_help_text\">\u201cRemove before\u201d removes only a space automatically inserted by Plektra, not one you typed manually.\\n\\n\u201cBefore next text\u201d defers the space until more text is typed. Enter or Send therefore leaves no trailing space.</string>",
       "count": 1
     },
     {
@@ -916,7 +898,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_backlight_description\">Enable state and brightness from 0–100%.</string>",
+      "source": "<string name=\"clicks_backlight_description\">Enable state and brightness from 0\u2013100%.</string>",
       "count": 1
     },
     {
@@ -1051,7 +1033,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_button_binding_applying\">Applying…</string>",
+      "source": "<string name=\"clicks_button_binding_applying\">Applying\u2026</string>",
       "count": 1
     },
     {
@@ -1141,7 +1123,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_button_mode_native_description\">Keep the button’s original Android key event.</string>",
+      "source": "<string name=\"clicks_button_mode_native_description\">Keep the button\u2019s original Android key event.</string>",
       "count": 1
     },
     {
@@ -1195,7 +1177,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_button_mode_sym_description\">Send a real Android SYM modifier to Plektra. This is independent of the Clicks firmware’s physical SYM layer.</string>",
+      "source": "<string name=\"clicks_button_mode_sym_description\">Send a real Android SYM modifier to Plektra. This is independent of the Clicks firmware\u2019s physical SYM layer.</string>",
       "count": 1
     },
     {
@@ -1213,7 +1195,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_button_mode_tab_description\">Send a real Tab key through Plektra’s normal input path.</string>",
+      "source": "<string name=\"clicks_button_mode_tab_description\">Send a real Tab key through Plektra\u2019s normal input path.</string>",
       "count": 1
     },
     {
@@ -1294,7 +1276,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_calibration_last_known\">Keyboard SOC %1$d%% (last known) · %2$d points until reserve · Calibration %3$d/%4$d measurements, %5$d/%6$d keyboard points</string>",
+      "source": "<string name=\"clicks_charging_reserve_calibration_last_known\">Keyboard SOC %1$d%% (last known) \u00b7 %2$d points until reserve \u00b7 Calibration %3$d/%4$d measurements, %5$d/%6$d keyboard points</string>",
       "count": 1
     },
     {
@@ -1303,7 +1285,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_calibration_live\">Keyboard SOC %1$d%% · %2$d points until reserve · Calibration %3$d/%4$d measurements, %5$d/%6$d keyboard points</string>",
+      "source": "<string name=\"clicks_charging_reserve_calibration_live\">Keyboard SOC %1$d%% \u00b7 %2$d points until reserve \u00b7 Calibration %3$d/%4$d measurements, %5$d/%6$d keyboard points</string>",
       "count": 1
     },
     {
@@ -1312,7 +1294,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_projection_last_known\">Keyboard SOC %1$d%% (last known) · Phone SOC %2$d%% · %3$d keyboard points until reserve ≈ +%4$d phone points</string>",
+      "source": "<string name=\"clicks_charging_reserve_projection_last_known\">Keyboard SOC %1$d%% (last known) \u00b7 Phone SOC %2$d%% \u00b7 %3$d keyboard points until reserve \u2248 +%4$d phone points</string>",
       "count": 1
     },
     {
@@ -1321,7 +1303,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_projection_last_known_without_phone\">Keyboard SOC %1$d%% (last known) · %2$d keyboard points until reserve ≈ +%3$d phone points</string>",
+      "source": "<string name=\"clicks_charging_reserve_projection_last_known_without_phone\">Keyboard SOC %1$d%% (last known) \u00b7 %2$d keyboard points until reserve \u2248 +%3$d phone points</string>",
       "count": 1
     },
     {
@@ -1330,7 +1312,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_projection_live\">Keyboard SOC %1$d%% · Phone SOC %2$d%% · %3$d keyboard points until reserve ≈ +%4$d phone points</string>",
+      "source": "<string name=\"clicks_charging_reserve_projection_live\">Keyboard SOC %1$d%% \u00b7 Phone SOC %2$d%% \u00b7 %3$d keyboard points until reserve \u2248 +%4$d phone points</string>",
       "count": 1
     },
     {
@@ -1339,7 +1321,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_projection_live_without_phone\">Keyboard SOC %1$d%% · %2$d keyboard points until reserve ≈ +%3$d phone points</string>",
+      "source": "<string name=\"clicks_charging_reserve_projection_live_without_phone\">Keyboard SOC %1$d%% \u00b7 %2$d keyboard points until reserve \u2248 +%3$d phone points</string>",
       "count": 1
     },
     {
@@ -1348,7 +1330,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_soc_last_known\">Keyboard SOC %1$d%% · last known</string>",
+      "source": "<string name=\"clicks_charging_reserve_soc_last_known\">Keyboard SOC %1$d%% \u00b7 last known</string>",
       "count": 1
     },
     {
@@ -1357,7 +1339,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_soc_last_known_unavailable\">Keyboard SOC unavailable · last known</string>",
+      "source": "<string name=\"clicks_charging_reserve_soc_last_known_unavailable\">Keyboard SOC unavailable \u00b7 last known</string>",
       "count": 1
     },
     {
@@ -1366,7 +1348,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_soc_live\">Keyboard SOC %1$d%% · live</string>",
+      "source": "<string name=\"clicks_charging_reserve_soc_live\">Keyboard SOC %1$d%% \u00b7 live</string>",
       "count": 1
     },
     {
@@ -1375,7 +1357,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_charging_reserve_soc_live_unavailable\">Keyboard SOC unavailable · live</string>",
+      "source": "<string name=\"clicks_charging_reserve_soc_live_unavailable\">Keyboard SOC unavailable \u00b7 live</string>",
       "count": 1
     },
     {
@@ -1447,7 +1429,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_cursor_mode_description\">Enable the keyboard firmware’s cursor navigation mode.</string>",
+      "source": "<string name=\"clicks_cursor_mode_description\">Enable the keyboard firmware\u2019s cursor navigation mode.</string>",
       "count": 1
     },
     {
@@ -1474,7 +1456,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_connected\">Connected · Slot %1$s</string>",
+      "source": "<string name=\"clicks_device_status_connected\">Connected \u00b7 Slot %1$s</string>",
       "count": 1
     },
     {
@@ -1501,7 +1483,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_firmware_loading\">Connected · Slot %1$s · Reading firmware…</string>",
+      "source": "<string name=\"clicks_device_status_firmware_loading\">Connected \u00b7 Slot %1$s \u00b7 Reading firmware\u2026</string>",
       "count": 1
     },
     {
@@ -1510,7 +1492,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_firmware_permission\">Connected · Slot %1$s · Tap to read firmware version</string>",
+      "source": "<string name=\"clicks_device_status_firmware_permission\">Connected \u00b7 Slot %1$s \u00b7 Tap to read firmware version</string>",
       "count": 1
     },
     {
@@ -1519,7 +1501,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_firmware_unavailable\">Connected · Slot %1$s · Firmware version unavailable</string>",
+      "source": "<string name=\"clicks_device_status_firmware_unavailable\">Connected \u00b7 Slot %1$s \u00b7 Firmware version unavailable</string>",
       "count": 1
     },
     {
@@ -1528,7 +1510,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_last_known\">Not connected · Last known device data: %1$s</string>",
+      "source": "<string name=\"clicks_device_status_last_known\">Not connected \u00b7 Last known device data: %1$s</string>",
       "count": 1
     },
     {
@@ -1546,7 +1528,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_with_battery\">Connected · Slot %1$s · Keyboard battery %2$d%%</string>",
+      "source": "<string name=\"clicks_device_status_with_battery\">Connected \u00b7 Slot %1$s \u00b7 Keyboard battery %2$d%%</string>",
       "count": 1
     },
     {
@@ -1555,7 +1537,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_with_firmware\">Connected · Slot %1$s · Firmware %2$s</string>",
+      "source": "<string name=\"clicks_device_status_with_firmware\">Connected \u00b7 Slot %1$s \u00b7 Firmware %2$s</string>",
       "count": 1
     },
     {
@@ -1564,7 +1546,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_device_status_with_firmware_and_battery\">Connected · Slot %1$s · Firmware %2$s · Keyboard battery %3$s%%</string>",
+      "source": "<string name=\"clicks_device_status_with_firmware_and_battery\">Connected \u00b7 Slot %1$s \u00b7 Firmware %2$s \u00b7 Keyboard battery %3$s%%</string>",
       "count": 1
     },
     {
@@ -1582,7 +1564,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_firmware_status_supported\">Firmware %1$s installed · All set. Ctrl works as a proper modifier.</string>",
+      "source": "<string name=\"clicks_firmware_status_supported\">Firmware %1$s installed \u00b7 All set. Ctrl works as a proper modifier.</string>",
       "count": 1
     },
     {
@@ -1600,7 +1582,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_firmware_status_update_required\">Firmware %1$s installed · Update to at least 1.0.9. Older firmware sends Ctrl as a global input-language switch.</string>",
+      "source": "<string name=\"clicks_firmware_status_update_required\">Firmware %1$s installed \u00b7 Update to at least 1.0.9. Older firmware sends Ctrl as a global input-language switch.</string>",
       "count": 1
     },
     {
@@ -1645,7 +1627,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_function_dictation_description\">Send Alt+Ctrl and start Plektra’s dictation mode instead of Android Gemini. The required Plektra shortcut is enabled automatically.</string>",
+      "source": "<string name=\"clicks_function_dictation_description\">Send Alt+Ctrl and start Plektra\u2019s dictation mode instead of Android Gemini. The required Plektra shortcut is enabled automatically.</string>",
       "count": 1
     },
     {
@@ -1663,7 +1645,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_function_language_switch_description\">Send Ctrl+Space and enable Plektra’s Ctrl+Space language switch.</string>",
+      "source": "<string name=\"clicks_function_language_switch_description\">Send Ctrl+Space and enable Plektra\u2019s Ctrl+Space language switch.</string>",
       "count": 1
     },
     {
@@ -1753,7 +1735,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_gatt_identity_value\">Model %1$s · Serial number %2$s</string>",
+      "source": "<string name=\"clicks_gatt_identity_value\">Model %1$s \u00b7 Serial number %2$s</string>",
       "count": 1
     },
     {
@@ -1798,7 +1780,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_host_slot_active_label\">Slot %1$d · Active</string>",
+      "source": "<string name=\"clicks_host_slot_active_label\">Slot %1$d \u00b7 Active</string>",
       "count": 1
     },
     {
@@ -1843,7 +1825,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_host_slots_value\">Active slot %1$s · Occupied: %2$s</string>",
+      "source": "<string name=\"clicks_host_slots_value\">Active slot %1$s \u00b7 Occupied: %2$s</string>",
       "count": 1
     },
     {
@@ -1888,7 +1870,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_launcher_interception_enabled\">Enabled · Only explicitly configured buttons of a supported Clicks Power Keyboard are filtered.</string>",
+      "source": "<string name=\"clicks_launcher_interception_enabled\">Enabled \u00b7 Only explicitly configured buttons of a supported Clicks Power Keyboard are filtered.</string>",
       "count": 1
     },
     {
@@ -1987,7 +1969,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_microphone_native_description\">Use Android’s native voice-input action.</string>",
+      "source": "<string name=\"clicks_microphone_native_description\">Use Android\u2019s native voice-input action.</string>",
       "count": 1
     },
     {
@@ -2005,7 +1987,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_modifier_behavior_description\">Treat modifiers as real Android modifiers instead of Clicks’ partial substitutions.</string>",
+      "source": "<string name=\"clicks_modifier_behavior_description\">Treat modifiers as real Android modifiers instead of Clicks\u2019 partial substitutions.</string>",
       "count": 1
     },
     {
@@ -2401,7 +2383,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_red_native_description\">Keep the red button’s original Tab event.</string>",
+      "source": "<string name=\"clicks_red_native_description\">Keep the red button\u2019s original Tab event.</string>",
       "count": 1
     },
     {
@@ -2527,7 +2509,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_soft_return_description\">Use the keyboard firmware’s soft-return behaviour.</string>",
+      "source": "<string name=\"clicks_soft_return_description\">Use the keyboard firmware\u2019s soft-return behaviour.</string>",
       "count": 1
     },
     {
@@ -2563,7 +2545,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_sticky_alt_help\">Controls the Clicks firmware’s SYM Lock behaviour. Plektra’s separate Sticky Alt behaviour remains configured under Modifiers.</string>",
+      "source": "<string name=\"clicks_sticky_alt_help\">Controls the Clicks firmware\u2019s SYM Lock behaviour. Plektra\u2019s separate Sticky Alt behaviour remains configured under Modifiers.</string>",
       "count": 1
     },
     {
@@ -2590,7 +2572,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_sticky_shift_help\">Controls the Clicks firmware’s Caps Lock behaviour. Plektra’s separate Sticky Shift behaviour remains configured under Modifiers.</string>",
+      "source": "<string name=\"clicks_sticky_shift_help\">Controls the Clicks firmware\u2019s Caps Lock behaviour. Plektra\u2019s separate Sticky Shift behaviour remains configured under Modifiers.</string>",
       "count": 1
     },
     {
@@ -2626,7 +2608,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clicks_timeouts_values\">Dim after %1$s s · Sleep after %2$s min</string>",
+      "source": "<string name=\"clicks_timeouts_values\">Dim after %1$s s \u00b7 Sleep after %2$s min</string>",
       "count": 1
     },
     {
@@ -2680,7 +2662,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"clipboard_sensitive_preview\">•••••••• · Sensitive content — tap to paste</string>",
+      "source": "<string name=\"clipboard_sensitive_preview\">\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 \u00b7 Sensitive content \u2014 tap to paste</string>",
       "count": 1
     },
     {
@@ -3265,7 +3247,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"hardware_keyboard_detected_device_summary\">%1$s · %2$s</string>",
+      "source": "<string name=\"hardware_keyboard_detected_device_summary\">%1$s \u00b7 %2$s</string>",
       "count": 1
     },
     {
@@ -3409,7 +3391,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_accessory_clicks_connected\">Clicks Power Keyboard · Connected · Slot %1$s</string>",
+      "source": "<string name=\"keyboard_accessory_clicks_connected\">Clicks Power Keyboard \u00b7 Connected \u00b7 Slot %1$s</string>",
       "count": 1
     },
     {
@@ -3418,7 +3400,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_accessory_clicks_disconnected\">Clicks Power Keyboard · Not connected</string>",
+      "source": "<string name=\"keyboard_accessory_clicks_disconnected\">Clicks Power Keyboard \u00b7 Not connected</string>",
       "count": 1
     },
     {
@@ -3499,7 +3481,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_bar_buttons_summary\">Left: %1$s · Right: %2$s</string>",
+      "source": "<string name=\"keyboard_bar_buttons_summary\">Left: %1$s \u00b7 Right: %2$s</string>",
       "count": 1
     },
     {
@@ -3616,7 +3598,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_bar_preview\">Preview · top to bottom</string>",
+      "source": "<string name=\"keyboard_bar_preview\">Preview \u00b7 top to bottom</string>",
       "count": 1
     },
     {
@@ -3661,7 +3643,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_bar_reset_profile\">Reset %1$s settings…</string>",
+      "source": "<string name=\"keyboard_bar_reset_profile\">Reset %1$s settings\u2026</string>",
       "count": 1
     },
     {
@@ -3895,7 +3877,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_source_active\">Virtual · Active</string>",
+      "source": "<string name=\"keyboard_source_active\">Virtual \u00b7 Active</string>",
       "count": 1
     },
     {
@@ -3904,7 +3886,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_source_device_bound\">Device-bound · No supported device detected</string>",
+      "source": "<string name=\"keyboard_source_device_bound\">Device-bound \u00b7 No supported device detected</string>",
       "count": 1
     },
     {
@@ -3913,7 +3895,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_source_device_bound_detected\">Device-bound · Detected</string>",
+      "source": "<string name=\"keyboard_source_device_bound_detected\">Device-bound \u00b7 Detected</string>",
       "count": 1
     },
     {
@@ -3940,7 +3922,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_source_standby\">Virtual · Standby</string>",
+      "source": "<string name=\"keyboard_source_standby\">Virtual \u00b7 Standby</string>",
       "count": 1
     },
     {
@@ -4021,7 +4003,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_built_in\">Physical · Built-in keyboard</string>",
+      "source": "<string name=\"keyboard_switching_status_built_in\">Physical \u00b7 Built-in keyboard</string>",
       "count": 1
     },
     {
@@ -4030,7 +4012,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_clicks\">Physical · Clicks Power Keyboard connected</string>",
+      "source": "<string name=\"keyboard_switching_status_clicks\">Physical \u00b7 Clicks Power Keyboard connected</string>",
       "count": 1
     },
     {
@@ -4039,7 +4021,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_no_physical\">On-screen · No physical keyboard detected</string>",
+      "source": "<string name=\"keyboard_switching_status_no_physical\">On-screen \u00b7 No physical keyboard detected</string>",
       "count": 1
     },
     {
@@ -4048,7 +4030,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_override_hardware\">Physical · Temporary override</string>",
+      "source": "<string name=\"keyboard_switching_status_override_hardware\">Physical \u00b7 Temporary override</string>",
       "count": 1
     },
     {
@@ -4057,7 +4039,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_override_virtual\">On-screen · Temporary override</string>",
+      "source": "<string name=\"keyboard_switching_status_override_virtual\">On-screen \u00b7 Temporary override</string>",
       "count": 1
     },
     {
@@ -4066,7 +4048,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_switching_status_virtual\">On-screen · Selected manually</string>",
+      "source": "<string name=\"keyboard_switching_status_virtual\">On-screen \u00b7 Selected manually</string>",
       "count": 1
     },
     {
@@ -4282,7 +4264,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_theme_delete_draft_confirmation\">Delete the draft “%1$s”?</string>",
+      "source": "<string name=\"keyboard_theme_delete_draft_confirmation\">Delete the draft \u201c%1$s\u201d?</string>",
       "count": 1
     },
     {
@@ -4318,7 +4300,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"keyboard_theme_draft_progress\">Draft · %1$d/%2$d sections</string>",
+      "source": "<string name=\"keyboard_theme_draft_progress\">Draft \u00b7 %1$d/%2$d sections</string>",
       "count": 1
     },
     {
@@ -5767,7 +5749,7 @@
       "files": [
         "app/src/main/res/values/nightly_update.xml"
       ],
-      "source": "<string name=\"nightly_update_checking\">Checking Nightly builds…</string>",
+      "source": "<string name=\"nightly_update_checking\">Checking Nightly builds\u2026</string>",
       "count": 1
     },
     {
@@ -5839,7 +5821,7 @@
       "files": [
         "app/src/main/res/values/notes.xml"
       ],
-      "source": "<string name=\"notes_body_hint\">Write a note…</string>",
+      "source": "<string name=\"notes_body_hint\">Write a note\u2026</string>",
       "count": 1
     },
     {
@@ -6253,7 +6235,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"restore_device_change_message\">This backup was created on %1$s and is being imported on %2$s. Adapting keeps this device’s detected keyboard profile and display-specific settings.</string>",
+      "source": "<string name=\"restore_device_change_message\">This backup was created on %1$s and is being imported on %2$s. Adapting keeps this device\u2019s detected keyboard profile and display-specific settings.</string>",
       "count": 1
     },
     {
@@ -6919,7 +6901,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"settings_stable_update_checking\">Checking for Plektra releases…</string>",
+      "source": "<string name=\"settings_stable_update_checking\">Checking for Plektra releases\u2026</string>",
       "count": 1
     },
     {
@@ -7153,7 +7135,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"snippets_shortcut_help\">Use 1–40 letters, numbers, or underscores.</string>",
+      "source": "<string name=\"snippets_shortcut_help\">Use 1\u201340 letters, numbers, or underscores.</string>",
       "count": 1
     },
     {
@@ -7630,7 +7612,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"spaced_hyphen_to_en_dash_description\">Turn “word - word” into a dash.</string>",
+      "source": "<string name=\"spaced_hyphen_to_en_dash_description\">Turn \u201cword - word\u201d into a dash.</string>",
       "count": 1
     },
     {
@@ -7873,7 +7855,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_key_checking\">Checking…</string>",
+      "source": "<string name=\"speech_key_checking\">Checking\u2026</string>",
       "count": 1
     },
     {
@@ -7981,7 +7963,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_legend_pause\">Pause · %1$d</string>",
+      "source": "<string name=\"speech_legend_pause\">Pause \u00b7 %1$d</string>",
       "count": 1
     },
     {
@@ -8062,7 +8044,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_models_loading\">Loading models…</string>",
+      "source": "<string name=\"speech_models_loading\">Loading models\u2026</string>",
       "count": 1
     },
     {
@@ -8080,7 +8062,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_pause_countdown\">Finishing in %1$d seconds — keep speaking to continue.</string>",
+      "source": "<string name=\"speech_pause_countdown\">Finishing in %1$d seconds \u2014 keep speaking to continue.</string>",
       "count": 1
     },
     {
@@ -8170,7 +8152,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_processing\">Transcribing… Tap to cancel.</string>",
+      "source": "<string name=\"speech_processing\">Transcribing\u2026 Tap to cancel.</string>",
       "count": 1
     },
     {
@@ -8305,7 +8287,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"speech_usage_summary\">%1$d recordings · %2$d words · %3$s min · %4$s words/min</string>",
+      "source": "<string name=\"speech_usage_summary\">%1$d recordings \u00b7 %2$d words \u00b7 %3$s min \u00b7 %4$s words/min</string>",
       "count": 1
     },
     {
@@ -8665,7 +8647,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"sym_shortcuts_compatibility_description\">SYM key shortcuts require a keyboard that exposes SYM as a modifier to Android. They cannot currently work with keyboards whose firmware converts SYM combinations into final characters or navigation events before Plektra receives them. This includes the Clicks Power Keyboard’s current SYM behaviour.</string>",
+      "source": "<string name=\"sym_shortcuts_compatibility_description\">SYM key shortcuts require a keyboard that exposes SYM as a modifier to Android. They cannot currently work with keyboards whose firmware converts SYM combinations into final characters or navigation events before Plektra receives them. This includes the Clicks Power Keyboard\u2019s current SYM behaviour.</string>",
       "count": 1
     },
     {
@@ -8818,7 +8800,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"titan2_elite_rounded_corners_description\">Round the bottom corners of the keyboard bar to match the Elite’s rounded display corners.</string>",
+      "source": "<string name=\"titan2_elite_rounded_corners_description\">Round the bottom corners of the keyboard bar to match the Elite\u2019s rounded display corners.</string>",
       "count": 1
     },
     {
@@ -8863,7 +8845,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"trackpad_debug_axis_value_third\">%1$s = %2$.2f · third %3$d</string>",
+      "source": "<string name=\"trackpad_debug_axis_value_third\">%1$s = %2$.2f \u00b7 third %3$d</string>",
       "count": 1
     },
     {
@@ -9097,7 +9079,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"trackpad_titan2_elite_scroll_assistant_note\">For native trackpad gestures on the Titan 2 Elite, enable Unihertz Scroll assistant in Settings → Gestures → Keyboard gestures.</string>",
+      "source": "<string name=\"trackpad_titan2_elite_scroll_assistant_note\">For native trackpad gestures on the Titan 2 Elite, enable Unihertz Scroll assistant in Settings \u2192 Gestures \u2192 Keyboard gestures.</string>",
       "count": 1
     },
     {
@@ -9268,7 +9250,7 @@
       "files": [
         "app/src/main/res/values/strings.xml"
       ],
-      "source": "<string name=\"tutorial_t2e_description\">Plektra fits its input surfaces to the Elite’s rounded display.</string>",
+      "source": "<string name=\"tutorial_t2e_description\">Plektra fits its input surfaces to the Elite\u2019s rounded display.</string>",
       "count": 1
     },
     {
@@ -9367,7 +9349,7 @@
       "files": [
         "app/src/main/res/values-de/strings.xml"
       ],
-      "source": "<string name=\"titan2_elite_max_icon_shrink_description\">Verkleinert äußere Buttonsymbole automatisch nur bei Bedarf bis zu dieser Grenze. 0% schaltet die Verkleinerung aus; die Positionierung bleibt aktiv.</string>",
+      "source": "<string name=\"titan2_elite_max_icon_shrink_description\">Verkleinert \u00e4u\u00dfere Buttonsymbole automatisch nur bei Bedarf bis zu dieser Grenze. 0% schaltet die Verkleinerung aus; die Positionierung bleibt aktiv.</string>",
       "count": 1
     },
     {
