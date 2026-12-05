@@ -82,8 +82,8 @@ jobs:
         if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
         env:
-          # frdminc/sudo-secretspec@f14c2602 — Phase 2 peer provider merge (PR #38).
-          SUDO_SECRETSPEC_PIN: f14c2602a3b54269638e7889acd7dc016c5b7313
+          # frdminc/sudo-secretspec@a25f7b0f — CI bootstrap Bugbot hardening (#46 / PR #48).
+          SUDO_SECRETSPEC_PIN: a25f7b0f493bbf7c5ecbd9bc61b994bc70633954
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
@@ -108,6 +108,7 @@ jobs:
         continue-on-error: true
         env:
           SECRETSPEC_PEER_IDENTITY: ${{ secrets.SECRETSPEC_PEER_IDENTITY }}
+          SECRETSPEC_PEER_STORE: plektra
           # Relay and secret materialization stay outside the app checkout so a
           # compromised secretspec binary cannot rewrite sources before signing.
           SECRETSPEC_PEER_RELAY: dir:${{ runner.temp }}/plektra-secrets-relay
@@ -124,6 +125,7 @@ jobs:
           chmod +x "$work/scripts/ci-load-nightly-secrets.sh"
           (
             cd "$work"
+            secretspec-peer ci-bootstrap plektra --relay "$SECRETSPEC_PEER_RELAY"
             secretspec run --profile nightly -- ./scripts/ci-load-nightly-secrets.sh
           )
           mkdir -p release

@@ -123,7 +123,9 @@ Configure on `plektra-djbclark` (repository settings → Secrets):
 | `PLEKTRA_SECRETS_RELAY_TOKEN` | Fine-grained PAT (or deploy key via SSH) with **read-only** access to `djbclark/plektra-secrets` |
 
 When `SECRETSPEC_PEER_IDENTITY` is set, [`.github/workflows/debug.yml`](../.github/workflows/debug.yml)
-checks out the relay read-only and materializes Nightly signing via
+checks out the relay read-only, sets `SECRETSPEC_PEER_STORE=plektra` and
+`SECRETSPEC_PEER_RELAY=dir:…`, runs `secretspec-peer ci-bootstrap` (fresh-runner
+replica; sudo-secretspec #46), then materializes Nightly signing via
 `secretspec run --profile nightly`. If the peer path is not configured or fails
 to produce the four Nightly variables, the workflow falls back to the existing
 `PLEKTRA_NIGHTLY_*` Actions secrets.
