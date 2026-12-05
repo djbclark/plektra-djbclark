@@ -82,8 +82,8 @@ jobs:
         if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
         env:
-          # frdminc/sudo-secretspec@03454f2d — CI bootstrap fmt fix (#46 / PR #48).
-          SUDO_SECRETSPEC_PIN: 03454f2de72b3ec527f5f55ea2f95791aa66e8af
+          # frdminc/sudo-secretspec@63f777e2 — merged CI bootstrap on sudo-main (#46 / PR #48).
+          SUDO_SECRETSPEC_PIN: 63f777e209ff488437d74f278e5fe2b55687b7e8
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
