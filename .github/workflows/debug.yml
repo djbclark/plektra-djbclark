@@ -82,8 +82,8 @@ jobs:
         if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
         env:
-          # frdminc/sudo-secretspec@1381054f — CI bootstrap for fresh runners (#46 / PR #48).
-          SUDO_SECRETSPEC_PIN: 1381054f7cc41444306ad3c9455f209cd510dd93
+          # frdminc/sudo-secretspec@1c21eb18 — CI bootstrap + Codex review fixes (#46 / PR #48).
+          SUDO_SECRETSPEC_PIN: 1c21eb1821465a829243b1783553f77d15ee2b50
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
