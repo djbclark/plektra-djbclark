@@ -113,7 +113,7 @@ jobs:
           SECRETSPEC_PEER_RELAY: dir:${{ runner.temp }}/plektra-secrets-relay
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.PLEKTRA_SECRETS_RELAY_TOKEN }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: git@github.com:
+          GIT_CONFIG_VALUE_0: "git@github.com:"
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
