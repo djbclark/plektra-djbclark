@@ -82,8 +82,8 @@ jobs:
         if: ${{ steps.peer.outputs.enabled == 'true' && steps.peer_checkout.outcome == 'success' }}
         continue-on-error: true
         env:
-          # frdminc/sudo-secretspec@63f777e2 — merged CI bootstrap on sudo-main (#46 / PR #48).
-          SUDO_SECRETSPEC_PIN: 63f777e209ff488437d74f278e5fe2b55687b7e8
+          # frdminc/sudo-secretspec@f7049c2e — peer CI bootstrap harden on sudo-main (PR #50).
+          SUDO_SECRETSPEC_PIN: f7049c2e31d6bbbdd50b40fc2f33c7bbefe20683
         run: |
           set -euo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
@@ -224,3 +224,4 @@ jobs:
           files: |
             app/build/outputs/apk/nightly/release/app-nightly-release.apk
             app/build/outputs/apk/nightly/release/app-nightly-release.apk.sha256
+
