@@ -94,14 +94,21 @@ Shared secrets use single-provider `providers = ["team"]` routes so a conflict
 fails closed:
 
 ```text
-error: OPENAI_API_KEY: provider "team" reported a conflict
+Provider protocol error: conflict
 ```
 
-Inspect and resolve with peer tooling (never paste values into chat or tickets):
+(Seen in the 2026-12-05 two-device drill; the exact wording can change between
+`secretspec-peer` builds. The read exits non-zero either way.)
+
+Inspect and resolve with peer tooling (never paste values into chat or tickets).
+`--keep` takes the **head op id** of the version to keep, as listed by
+`conflicts`, not an `author@device` name:
 
 ```sh
 secretspec-peer status plektra
-secretspec-peer resolve plektra/dev/OPENAI_API_KEY --keep <author@device>
+secretspec-peer conflicts plektra
+secretspec-peer resolve plektra/dev/OPENAI_API_KEY --store plektra --keep <head-op-id>
+secretspec-peer sync plektra
 ```
 
 ## CI identities
